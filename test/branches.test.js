@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { client, GitHubError } from "../src/github.js";
 import { chat, LLMError } from "../src/llm.js";
-import { MAX_COMMENT_PAGES, MAX_FILES_LISTED } from "../src/limits.js";
+import { MAX_COMMENT_PAGES, MAX_FILES_LISTED, TIMEOUT_MS } from "../src/limits.js";
 import { json } from "./helpers.js";
 
 const hang = (url, init) => new Promise((_, reject) => init.signal.addEventListener("abort", () => reject(new Error("aborted"))));
@@ -19,7 +19,7 @@ test("github: a hung request is aborted and reported as a timeout, not as a netw
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const gh = client({ token: "t", fetchImpl: hang });
   const p = assert.rejects(gh.listFiles("o", "r", 1), (e) => e.code === "github_timeout");
-  t.mock.timers.tick(60_000);
+  t.mock.timers.tick(TIMEOUT_MS);
   await p;
 });
 
