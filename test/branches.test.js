@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { client, GitHubError } from "../src/github.js";
 import { chat, LLMError } from "../src/llm.js";
-import { MAX_COMMENT_PAGES } from "../src/limits.js";
+import { MAX_COMMENT_PAGES, MAX_FILES_LISTED } from "../src/limits.js";
 import { json } from "./helpers.js";
 
 const hang = (url, init) => new Promise((_, reject) => init.signal.addEventListener("abort", () => reject(new Error("aborted"))));
@@ -41,13 +41,20 @@ test("github: http is allowed for localhost and 127.0.0.1 only, and trailing sla
 
 test("github: listFiles stops at a short page without asking for more", async () => {
   const pages = [];
+  const gh = client({ token: "t", fetchImpl: async (url) => { const page = Number(new URL(url).searchParams.get("page")); pages.push(page); return json(Array.from({ length: page === 2 ? 1 : 100 }, () => ({}))); } });
+  const r = await gh.listFiles("o", "r", 1);
+  assert.equal(r.files.length, 101);
+  assert.equal(r.truncated, false);
+  assert.deepEqual(pages, [1, 2]);
+});
+
+test("github: listFiles stops at the page cap and reports truncation", async () => {
+  const pages = [];
   const gh = client({ token: "t", fetchImpl: async (url) => { pages.push(url); return json(Array.from({ length: 100 }, () => ({}))); } });
-  const gh2 = client({ token: "t", fetchImpl: async (url) => { pages.push(url); return json(pages.length === 4 ? [{}] : Array.from({ length: 100 }, () => ({}))); } });
-  assert.equal((await gh.listFiles("o", "r", 1)).files.length, 300);
-  pages.length = 0;
-  const r = await gh2.listFiles("o", "r", 1);
+  const r = await gh.listFiles("o", "r", 1);
+  assert.equal(r.files.length, MAX_FILES_LISTED);
   assert.equal(r.truncated, true);
-  assert.equal(pages.length, 3);
+  assert.equal(pages.length, Math.ceil(MAX_FILES_LISTED / 100));
 });
 
 test("github: listBotComments pages through full pages and stops at the page cap", async () => {
