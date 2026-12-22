@@ -11,6 +11,14 @@ Korjattu (tietoturva):
 - Redaktion `Bearer`-sääntö tunnistaa nyt tunnuksen kirjainkoosta riippumatta (`Bearer`, `bearer`, `BEARER`). Aiemmin vain isolla alkukirjaimella kirjoitettu `Bearer` peittyi, vaikka HTTP:n Authorization-skeema on kirjainkoosta riippumaton (1f579df, #33).
 - Redaktion sijoitusten tunnistus (`nimi=arvo`) ei enää peruuta neliöllisesti pitkillä avainnimen kaltaisilla sanoilla: se toimii kahdessa lineaarisessa vaiheessa, ja arvo luetaan vain, jos nimessä on salaisuussana. Ei-salainen nimi ei myöskään nielaise perässä tulevaa salaista sijoitusta (`user=bob&token=abcdef123`). Uudet testit kattavat pitkät sanat, ketjutetut sijoitukset ja arvot, joissa on `&` tai `=` (fc6a08d, #37).
 
+Lisätty:
+
+- Uusi valinnainen syöte `context-lines` (oletus 0 = pois, enintään 20). Kun arvo on suurempi kuin 0, jokaisen muutoslohkon ympärille liitetään enintään näin monta muuttumatonta riviä molemmin puolin. Rivit luetaan head-commitista contents-rajapinnalla (vain GET, enintään 20 tiedostoa ajoa kohden) ja merkitään kehotteessa kontekstiksi. Tausta: tarkastaja näki pelkän patchin ja saattoi hylätä koodin sillä perusteella, että funktio näytti katkeavan.
+- Kontekstirivit lasketaan `max-input-tokens`-katon sisään ja siivotaan (`redact`) kuten diff. Jos ne eivät mahdu, luku epäonnistuu tai tiedoston sisältö ei vastaa patchia, tiedosto tarkistetaan pelkällä patchilla. Lokiin kirjataan vain virheen tyyppi ja HTTP-tila.
+- Oletus 0 ei muuta kehotetta eikä pyyntöjä lainkaan. Järjestelmäkehotteeseen lisätään kontekstia koskeva huomautus vain, jos jokin tiedosto sai kontekstia.
+- Rajat: `limits.js`:n olemassa olevia arvoja ei muutettu. Uudet vakiot: `MAX_CONTEXT_LINES` (20), `MAX_CONTEXT_FILES` (20), `MAX_CONTEXT_LINE_CHARS` (400).
+- README-tiedostoissa on nyt erillinen varoitus: `context-lines` yli 0 lähettää mallin tarjoajalle myös muuttumatonta koodia, ja salaisuuksien siivous on vain paras yritys. Uusi testi varmistaa, että oletus 0 ei lue repon tiedostoja eikä lähetä yhtään patchin ulkopuolista riviä.
+
 Muuta:
 
 - Uusi laatumittari `eval/`: 17 itse kirjoitettua diffiä (13 tunnettua vikaa, 5 puhdasta diffiä), mekaaninen pisteytys ja tallennetut mallivastaukset (kasetit kansiossa `eval/cassettes/`), joten CI ei tee mallikutsuja. Tiedostot, tunnisteet ja tulosteet ovat englanniksi (`eval/run.js`, `eval/score.js`, `eval/cases.js`, `eval/stub-models.js`). README:hen lisättiin osio Laatu. Kielimallia ei ole vielä mitattu: kasetit ovat kahdelta keinomallilta. Testejä on nyt 209, joista 208 menee läpi ja 1 on todo-tilassa (33d1c3e, #42).
@@ -18,12 +26,13 @@ Muuta:
 - Uudet rajatapaustestit `redact`-, `render`- ja `parseMarker`-toiminnoille (`test/edges.test.js`). Kaksi niistä on merkitty todo-tilaan tunnetuiksi aukoiksi: `;`-merkin jälkeinen osa arvosta ei peity, eikä pienellä kirjoitettu `bearer <token>` peity (jälkimmäinen korjattiin myöhemmin, ks. Korjattu). README:n testimäärä on 179 (aiemmin 130) (00a3466, #32).
 - Offline-injektiosarjan tulokset lisättiin tiedostoon `injektio/RESULTS.md`, ja README viittaa niihin. Tulokset ovat kahdelta tekaistulta mallilta (koodia, ei kielimalleja), joten ne eivät kerro oikeiden mallien käytöksestä (1ecdf82).
 - README:n kilpailijavertailun PR-Agent-linkki osoittaa uuteen osoitteeseen `The-PR-Agent/pr-agent` sekä englannin- että suomenkielisessä README:ssä (0933f2c).
+- Kontekstirivin katkaisu 400 merkkiin pudottaa myös katkaisukohdassa kesken jääneen sanan, jotta katkennut salaisuus ei lähde mallille lukukelpoisena alkuna (`redact()` ei tunnista liian lyhyttä pätkää). Testi lisätty (`test/context.test.js`).
 
 - Uusi `SECURITY.md`: tietoturvailmoitusten tekotapa (GitHubin yksityinen ilmoitus), tuetut versiot, uhkamalli taulukkona (suojaus ja lähdekoodin kohta) sekä tunnetut rajoitukset. Molemmat README-tiedostot viittaavat siihen (65892f2, #34).
 - README-tiedostot vastaavat nyt yhdistettyjä muutoksia: Bearer-säännön kirjainkoko, lineaarinen sijoitusten tunnistus, viittaus `SECURITY.md`:hen ja `;`-merkin jälkeisen osan tunnettu aukko Rajoitukset-osiossa (0d4f0e3, #41).
 - Marketplace-valmius, osa 2: README-tiedostoihin uudet osiot Permissions/Oikeudet (tarvittavat oikeudet perusteluineen) ja Versioning and pinning/Versiointi ja kiinnitys (semver-tagit, SHA-kiinnitys, tuleva liikkuva `v1`-päätagi). Uusi `RELEASING.md` kertoo julkaisun tarkistuslistan ja Marketplace-julkaisun vaiheet. Kolme uutta testiä tarkistavat, ettei brändäyksen kuvake ole GitHubin poistamien Feather-kuvakkeiden joukossa, että README-tiedostojen oikeustaulukot vastaavat esimerkkiä ja että `SECURITY.md` nimeää `package.json`in version tuetuksi (a1cecc2, #43).
 
-Testejä on 198 (tilanne 19.11.2026), joista 197 menee läpi ja 1 on todo-tilassa.
+Testejä on 247 (tilanne 22.12.2026), joista 246 menee läpi ja 1 on todo-tilassa.
 
 ## 0.1.2 (6.11.2026)
 
