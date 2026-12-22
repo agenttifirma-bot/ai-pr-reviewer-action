@@ -74,6 +74,22 @@ test("(a) context-lines unset or 0: same prompt as before, no contents request",
   }
 });
 
+test("(a) context-lines 0 (default): no repository file is read and no unchanged line outside the patch is sent", async () => {
+  // Lines that exist only in the head-commit file, never in the patch.
+  const outside = ["line1", "line2", "function f(x) {", "line8", "line9", "line10"];
+  const withCtx = await go({ contextLines: 3 });
+  const sentWithCtx = JSON.stringify(withCtx.net.llmCalls().map((c) => c.body));
+  assert.ok(outside.some((l) => sentWithCtx.includes(l)), "sanity: context-lines 3 does send outside lines");
+  for (const v of [undefined, 0]) {
+    const r = await go({ contextLines: v });
+    const routes = r.net.calls.map((c) => `${c.method} ${c.url.replace(/\?.*$/, "")}`);
+    assert.ok(!routes.some((x) => x.includes("/contents/") || x.includes("/git/") || x.includes("/raw")), `unexpected read: ${routes.join(", ")}`);
+    const sent = JSON.stringify(r.net.calls.map((c) => c.body ?? null));
+    for (const l of outside) assert.ok(!sent.includes(l), `"${l}" left the runner with context-lines ${v}`);
+    assert.ok(!r.system.includes(CONTEXT_NOTE), "context note must not be added");
+  }
+});
+
 test("(b) context-lines > 0: reads the head commit by GET and adds the real surrounding lines", async () => {
   const r = await go({ contextLines: 2 });
   const calls = contentsCalls(r.net);

@@ -17,6 +17,7 @@ Lisätty:
 - Kontekstirivit lasketaan `max-input-tokens`-katon sisään ja siivotaan (`redact`) kuten diff. Jos ne eivät mahdu, luku epäonnistuu tai tiedoston sisältö ei vastaa patchia, tiedosto tarkistetaan pelkällä patchilla. Lokiin kirjataan vain virheen tyyppi ja HTTP-tila.
 - Oletus 0 ei muuta kehotetta eikä pyyntöjä lainkaan. Järjestelmäkehotteeseen lisätään kontekstia koskeva huomautus vain, jos jokin tiedosto sai kontekstia.
 - Rajat: `limits.js`:n olemassa olevia arvoja ei muutettu. Uudet vakiot: `MAX_CONTEXT_LINES` (20), `MAX_CONTEXT_FILES` (20), `MAX_CONTEXT_LINE_CHARS` (400).
+- README-tiedostoissa on nyt erillinen varoitus: `context-lines` yli 0 lähettää mallin tarjoajalle myös muuttumatonta koodia, ja salaisuuksien siivous on vain paras yritys. Uusi testi varmistaa, että oletus 0 ei lue repon tiedostoja eikä lähetä yhtään patchin ulkopuolista riviä.
 
 Muuta:
 
@@ -31,7 +32,7 @@ Muuta:
 - README-tiedostot vastaavat nyt yhdistettyjä muutoksia: Bearer-säännön kirjainkoko, lineaarinen sijoitusten tunnistus, viittaus `SECURITY.md`:hen ja `;`-merkin jälkeisen osan tunnettu aukko Rajoitukset-osiossa (0d4f0e3, #41).
 - Marketplace-valmius, osa 2: README-tiedostoihin uudet osiot Permissions/Oikeudet (tarvittavat oikeudet perusteluineen) ja Versioning and pinning/Versiointi ja kiinnitys (semver-tagit, SHA-kiinnitys, tuleva liikkuva `v1`-päätagi). Uusi `RELEASING.md` kertoo julkaisun tarkistuslistan ja Marketplace-julkaisun vaiheet. Kolme uutta testiä tarkistavat, ettei brändäyksen kuvake ole GitHubin poistamien Feather-kuvakkeiden joukossa, että README-tiedostojen oikeustaulukot vastaavat esimerkkiä ja että `SECURITY.md` nimeää `package.json`in version tuetuksi (a1cecc2, #43).
 
-Testejä on 229 (tilanne 20.11.2026), joista 228 menee läpi ja 1 on todo-tilassa.
+Testejä on 247 (tilanne 22.12.2026), joista 246 menee läpi ja 1 on todo-tilassa.
 
 ## 0.1.2 (6.11.2026)
 
