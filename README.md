@@ -107,6 +107,8 @@ Offline result with a stub model that obeys everything: the code limits held in 
 | `dry-run` | `false` | `true` prints the comment to the log instead of posting it. |
 | `fail-on-error` | `false` | By default an error never blocks the PR. |
 
+> **Warning (`context-lines`):** any value above 0 sends unchanged code from the PR's files to the model provider, not just the diff. Secret redaction is best effort only: it catches common key formats but not every secret. Keep the default 0 unless you accept that the provider sees this code.
+
 Run limit: the comment is reserved (the run is counted) before the model call. If the write fails (e.g. `pull-requests: write` is missing), the job ends before the model call and no paid request is made.
 
 The ceiling is in tokens, not dollars: tokens are known before the call, dollar prices are not. Prices are given only for the estimate.
@@ -120,7 +122,7 @@ The ceiling is in tokens, not dollars: tokens are known before the call, dollar 
 - **The model's claims are checked by code.** A finding is accepted only if the file was included and the line is an added line the model saw. Others are dropped and the comment says how many.
 - **"I do not know" is an accepted answer.** The model may answer `unknown`, and the comment then says plainly that it is not an assessment of the PR.
 - **Policy and threat model.** [`SECURITY.md`](SECURITY.md) lists each protection with its source location, the known limitations, and how to report a vulnerability privately.
-- **Limits live in code.** Token ceilings, runs per PR, response size and timeout cannot be changed by the model or by PR content. Redirects are not followed (the key never travels to another server), and the `runs`/`sha` marker in a comment is accepted only from bot accounts' comments, so a human cannot switch the review off with a comment.
+- **Limits live in code.** Token ceilings, runs per PR, response size and timeout cannot be changed by the model or by PR content. Redirects are not followed (the key never travels to another server), and the `runs`/`sha` marker in a comment is accepted only from comments by the action's own bot account (`github-actions[bot]`, the author of comments made with the default `GITHUB_TOKEN`), so neither a human nor another app can switch the review off with a comment.
 
 ## Limitations
 
@@ -153,7 +155,7 @@ Requires Node.js 22 or newer (`engines` in `package.json`); CI runs the tests on
 npm test      # node --test "test/*.test.js"
 ```
 
-The suite has 229 tests: 228 pass and 1 is marked `todo` (a known gap, see above), with no failures. They run without a network and without keys. The source has also been broken on purpose (e.g. removing a limit, bypassing redaction, following a redirect) to check that the tests catch it.
+The suite has 247 tests: 246 pass and 1 is marked `todo` (a known gap, see above), with no failures. They run without a network and without keys. The source has also been broken on purpose (e.g. removing a limit, bypassing redaction, following a redirect) to check that the tests catch it.
 
 ## License
 
