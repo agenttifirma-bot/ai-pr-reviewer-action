@@ -11,6 +11,7 @@ Korjattu (tietoturva):
 - Virheellinen `base-url` (http-osoite, jäsentymätön osoite tai osoite, jossa on tunnus ja salasana) hylätään nyt ennen ajokerran varausta. Aiemmin tarkistus tehtiin vasta varauksen jälkeen, joten virheellinen osoite saattoi jättää varauskommentin ja kuluttaa ajokerran. Uusi testi varmistaa, ettei kommenttia, mallikutsua eikä GitHub-kirjoitusta synny (3548b42).
 - Redaktion `Bearer`-sääntö tunnistaa nyt tunnuksen kirjainkoosta riippumatta (`Bearer`, `bearer`, `BEARER`). Aiemmin vain isolla alkukirjaimella kirjoitettu `Bearer` peittyi, vaikka HTTP:n Authorization-skeema on kirjainkoosta riippumaton (1f579df, #33).
 - Redaktion sijoitusten tunnistus (`nimi=arvo`) ei enää peruuta neliöllisesti pitkillä avainnimen kaltaisilla sanoilla: se toimii kahdessa lineaarisessa vaiheessa, ja arvo luetaan vain, jos nimessä on salaisuussana. Ei-salainen nimi ei myöskään nielaise perässä tulevaa salaista sijoitusta (`user=bob&token=abcdef123`). Uudet testit kattavat pitkät sanat, ketjutetut sijoitukset ja arvot, joissa on `&` tai `=` (fc6a08d, #37).
+- Kommenttiin kirjoitettavista tiedostonimistä poistetaan rivinvaihdot ja muut ohjausmerkit. Git sallii rivinvaihdon tiedostonimessä, ja aiemmin sellainen nimi ("Not reviewed" -listassa tai löydöksessä) sulki koodimerkinnän ja lisäsi botin kommenttiin omaa Markdownia: otsikoita, linkkejä, kuvia ja @-mainintoja. Tämä ohitti mallin tekstille tehdyn puhdistuksen, eikä siihen tarvittu mallia lainkaan. Uudet testit: `test/render-file-names.test.js`.
 
 Lisätty:
 

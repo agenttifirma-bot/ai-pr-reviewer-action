@@ -9,7 +9,13 @@ export function parseMarker(body) {
   return m ? { sha: m[1], runs: Number(m[2]) } : null;
 }
 
-const tick = (s) => String(s).replace(/`/g, "'");
+/**
+ * Text that goes inside a one-line code span. A code span ends at a backtick or at a blank line, so both are
+ * removed: control characters and Unicode line separators become one space. File names come from the pull request
+ * (git allows newlines in them); without this a crafted name could close the code span and add its own Markdown,
+ * links, images or @-mentions to the comment.
+ */
+const tick = (s) => String(s).replace(/[\u0000-\u001f\u007f\u0085\u2028\u2029]+/g, " ").replace(/`/g, "'");
 
 /**
  * @param {object} r {review, sha, runs, skipped, redacted, usage, costUsd, model, reviewedFiles}
