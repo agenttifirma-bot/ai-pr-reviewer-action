@@ -10,6 +10,16 @@ GitHub Action, joka kirjoittaa jokaisesta pull requestista yhden tekoälykomment
 
 **Teknologiat:** JavaScript (ESM), Node.js 22/24, `node:test`. Ei ajonaikaisia riippuvuuksia.
 
+## Kokeile minuutissa
+
+Ilman API-avainta, pull requestia ja verkkoa: kloonaa repo ja aja
+
+```bash
+npm run example
+```
+
+Komento ajaa pienen esimerkkidiffin oikean `run()`-polun läpi. GitHubin tilalla on muistissa toimiva valerajapinta ja mallin tilalla **keinomalli** (kiinteä sääntö tiedostossa [`examples/try.js`](examples/try.js)). Tuloste on täsmälleen se kommentti, jonka Action julkaisisi: yksi oikea virhe (merkkijonoista koottu SQL-kysely) raportoidaan, keksitty salasana peitetään ennen lähetystä ja lukitustiedosto näkyy kohdassa "Not reviewed". Koska malli on keinomalli, tuloste ei kerro mitään oikean mallin arviointikyvystä. Voit kokeilla omaa diffiä muokkaamalla skriptin `EXAMPLE_FILES`-listaa.
+
 ## Pikaopas
 
 Kopioi [`examples/review.yml`](examples/review.yml) repositoriosi kansioon `.github/workflows/` ja lisää salaisuus `LLM_API_KEY` (mallin avain):
