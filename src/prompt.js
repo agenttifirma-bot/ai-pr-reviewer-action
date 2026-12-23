@@ -34,6 +34,14 @@ const clean = (s) => String(s).replace(/[\u0000-\u001f\u007f]+/g, " ").trim();
 // the data block cannot be closed from inside
 const defang = (s) => normalize(s).replace(/<\s*\/?\s*data\s*>/gi, "[data-tag]");
 
+/**
+ * The exact text that buildUserMessage() sends for a file body and for a file name. The input budget is counted
+ * on these, not on the raw patch: NFKC can make text much longer (U+FDFA becomes 18 characters), so a budget
+ * counted before normalization can be exceeded many times over. Both are idempotent.
+ */
+export const sentText = (s) => defang(s);
+export const sentName = (s) => defang(clean(s));
+
 /** @param {{filename: string, numbered: string}[]} files */
 export function buildUserMessage(title, files) {
   const body = files.map((f) => `=== FILE: ${defang(clean(f.filename))} ===\n${defang(f.numbered)}`).join("\n\n");
