@@ -111,6 +111,10 @@ Offline result with a stub model that obeys everything: the code limits held in 
 
 Run limit: the comment is reserved (the run is counted) before the model call. If the write fails (e.g. `pull-requests: write` is missing), the job ends before the model call and no paid request is made.
 
+A run that fails after this point (model error, timeout, a reply that cannot be used) still counts toward `max-runs-per-pr`. The job log then says so, with the runs used and left, for example `this failed run still counts toward max-runs-per-pr: 2 of 5 used, 3 left.` Dry runs reserve nothing and are not counted.
+
+Errors are logged as a code with a short fixed hint, for example `llm_http_400 (the endpoint rejected the request: check the model name and the token limits)` or `llm_http_401 (... check the api-key secret)`. The log never contains the reply body, the key or the `base-url`.
+
 The ceiling is in tokens, not dollars: tokens are known before the call, dollar prices are not. Prices are given only for the estimate.
 
 ## Security model
@@ -130,7 +134,7 @@ The ceiling is in tokens, not dollars: tokens are known before the call, dollar 
 - The model can be wrong and can miss things. The comment itself says "can be wrong". The check also verifies only the location, not whether the claim is true.
 - Added lines only, and one model call. Other repository code is not read, except the optional `context-lines` (a few unchanged lines around each hunk, from the same file), no line-by-line comments (one summary comment, updated in place), no conversation and no automatic fixes.
 - A large PR is cut at the token ceiling: files that do not fit appear in the "Not reviewed" section of the comment. At most 300 files are read from the file list; the rest are marked as not reviewed.
-- The comment shows at most 10 findings, and the model call times out after 60 seconds. If the call fails, no comment is posted and the PR is not blocked (unless `fail-on-error` is `true`).
+- The comment shows at most 10 findings, the model call times out after 60 seconds, and a reply larger than 200 000 bytes is cut off while it is read (it is never held in memory whole). If the call fails, no comment is posted and the PR is not blocked (unless `fail-on-error` is `true`).
 - Without `api-key` (fork PR), nothing is sent anywhere.
 - GitHub-hosted runners cannot reach private-network addresses (e.g. Tailscale). Use a public https address.
 - The author's tests use a fake GitHub, a fake model and a local HTTP server. A real model trial has been done (see CHANGELOG): a small prompt has a large effect, and the model still misses some defects.

@@ -20,6 +20,29 @@ export function checkBaseUrl(url) {
   return url.replace(/\/+$/, "");
 }
 
+/**
+ * Read the body chunk by chunk and stop as soon as it grows past maxBytes, so an oversized reply never sits in memory
+ * whole. The stream is cancelled and the request aborted when the limit is crossed.
+ */
+async function readCapped(res, maxBytes, ctl) {
+  if (!res.body) return Buffer.alloc(0);
+  const reader = res.body.getReader();
+  const parts = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel().catch(() => {});
+      ctl.abort();
+      throw new LLMError("llm_response_too_large");
+    }
+    parts.push(value);
+  }
+  return Buffer.concat(parts, total);
+}
+
 /** One OpenAI-compatible chat completion call, no tools, no streaming, no redirects, capped size and time. */
 export async function chat({ baseUrl, apiKey, model, system, user, maxOutputTokens, timeoutMs = TIMEOUT_MS, fetchImpl = fetch }) {
   const base = checkBaseUrl(baseUrl);
@@ -40,8 +63,7 @@ export async function chat({ baseUrl, apiKey, model, system, user, maxOutputToke
       }),
     });
     if (!res.ok) throw new LLMError(`llm_http_${res.status}`);
-    const buf = Buffer.from(await res.arrayBuffer());
-    if (buf.length > MAX_RESPONSE_BYTES) throw new LLMError("llm_response_too_large");
+    const buf = await readCapped(res, MAX_RESPONSE_BYTES, ctl);
     let data;
     try {
       data = JSON.parse(buf.toString("utf8"));
