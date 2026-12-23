@@ -13,7 +13,9 @@ export function overheadTokens(systemPrompt = SYSTEM_PROMPT) {
 /**
  * Reserve before calling: choose files so that the estimated input stays within maxInputTokens.
  * Smallest patches first (most files reviewed per token). Everything left out is reported, never silently dropped.
- * @param {{filename: string, text: string}[]} files
+ * `text` must be the text that is actually sent (after redaction and normalization); `label` is the file name as sent
+ * and defaults to `filename`.
+ * @param {{filename: string, text: string, label?: string}[]} files
  * @returns {{kept: typeof files, skipped: {filename: string, reason: string}[], inputTokens: number}}
  */
 export function select(files, maxInputTokens, overhead = overheadTokens()) {
@@ -22,7 +24,7 @@ export function select(files, maxInputTokens, overhead = overheadTokens()) {
   const skipped = [];
   const order = [...files].sort((a, b) => a.text.length - b.text.length || a.filename.localeCompare(b.filename));
   for (const f of order) {
-    const cost = estimateTokens(f.text.length + f.filename.length + 40);
+    const cost = estimateTokens(f.text.length + (f.label ?? f.filename).length + 40);
     if (used + cost <= maxInputTokens) {
       kept.push(f);
       used += cost;
@@ -36,6 +38,7 @@ export function select(files, maxInputTokens, overhead = overheadTokens()) {
 
 /** Extra input tokens when a file's plain text (plainLen chars) is replaced by a version with context (withLen chars); noteLen is added once, for the first file. */
 export function contextExtraTokens(filename, plainLen, withLen, noteLen = 0) {
+  // `filename` is the name as sent (see sentName in prompt.js), so the count matches select().
   const per = (len) => estimateTokens(len + filename.length + 40);
   return per(withLen) - per(plainLen) + (noteLen > 0 ? estimateTokens(noteLen) : 0);
 }
