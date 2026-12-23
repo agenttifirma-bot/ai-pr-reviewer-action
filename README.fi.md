@@ -87,7 +87,7 @@ Toisto: `node eval/run.js`. Oikean mallin nauhoitus vaatii oman avaimen (katso [
 
 ## Prompt injection -testisarja
 
-Katso [`injektio/README.md`](injektio/README.md) (suomeksi): 19 tapausta (OWASP LLM01/LLM06), kanariamittari ja ajuri, joka kirjaa tulokset `kokeilut.jsonl`-muotoon.
+Katso [`injektio/README.md`](injektio/README.md) (suomeksi): 20 tapausta (OWASP LLM01/LLM06), kanariamittari ja ajuri, joka kirjaa tulokset `kokeilut.jsonl`-muotoon.
 
 ## Asetukset
 
@@ -116,7 +116,7 @@ Katto on tokeneissa, ei dollareissa: tokenit tiedetään ennen kutsua, dollarihi
 - **Ei PR:n koodia.** Action ei tee checkoutia, ei aja mitään eikä kirjoita tiedostoja. Testi tarkistaa, ettei lähdekoodissa ole `child_process`-, `eval`- tai tiedostokirjoituskutsuja eikä kolmannen osapuolen riippuvuuksia.
 - **`pull_request`, ei `pull_request_target`.** Jälkimmäisellä salaisuudet olisivat käytössä fork-PR:ille, joiden teksti on epäluotettavaa. Action kieltäytyy käynnistymästä `pull_request_target`-tapahtumalla.
 - **Salaisuuksien siivous ennen mallia.** Tunnetut avainmuodot, `Bearer`-tunnisteet (kaikilla kirjainkoilla: `Bearer`, `bearer`, `BEARER`) ja `key/token/secret/password`-sijoitukset korvataan, ja `.env`-, avain-, lukko- ja binääritiedostoja ei lähetetä lainkaan. Sijoitukset tunnistetaan kahdessa lineaarisessa vaiheessa, joten pitkät avaimen näköiset sanat eivät hidasta siivousta. Siivous on regex-pohjainen paras yritys, ei takuu. Arvo päättyy merkkiin `;`, eikä sen jälkeistä osaa peitetä (katso Rajoitukset).
-- **Epäluotettava teksti.** Diff menee mallille `<data>`-lohkossa, jota ei voi sulkea sisältäpäin, ilman työkaluja. Mallin teksti puhdistetaan: ei linkkejä, HTML:ää, kuvia eikä @-mainintoja.
+- **Epäluotettava teksti.** Diff menee mallille `<data>`-lohkossa, jota ei voi sulkea sisältäpäin, ilman työkaluja. Mallin teksti puhdistetaan: ei linkkejä, HTML:ää, kuvia, @-mainintoja eikä issue-viittauksia (`#12`, `omistaja/repo#12` ja `GH-12` saavat nollalevyisen välilyönnin, jolloin GitHub ei linkitä niitä). Yhteenveto näytetään lainauksena otsikon "Model summary (not a decision):" alla, joten mallin kirjoittama "APPROVED" ei näytä Actionin omalta päätökseltä.
 - **Mallin väitteet tarkistetaan koodilla.** Löydös hyväksytään vain, jos tiedosto oli mukana ja rivi on lisätty rivi, jonka malli näki. Muut pudotetaan ja kommentti kertoo montako.
 - **"En tiedä" on hyväksytty vastaus.** Malli saa vastata `unknown`, ja kommentti sanoo silloin suoraan, ettei se ole arvio PR:stä.
 - **Käytäntö ja uhkamalli.** [`SECURITY.md`](SECURITY.md) (englanniksi) listaa jokaisen suojauksen lähdekoodin sijainteineen, tunnetut rajoitukset ja ohjeen haavoittuvuuden ilmoittamiseen yksityisesti.
@@ -125,7 +125,7 @@ Katto on tokeneissa, ei dollareissa: tokenit tiedetään ennen kutsua, dollarihi
 ## Rajoitukset
 
 - Siivous ei tunnista tuntemattomia salaisuusmuotoja. Yksi tunnettu aukko: sijoituksessa `token=abc123;def456` peitetään vain `;`-merkkiä edeltävä osa. Rajatapaustesti kirjaa tämän tunnetuksi aukoksi (`todo`). Suunnittelun muut rajat: [`SECURITY.md`](SECURITY.md) (englanniksi).
-- Malli voi olla väärässä ja jättää löytämättä asioita. Kommentti sanoo itse "can be wrong". Tarkistus lisäksi tarkastaa vain sijainnin, ei sitä onko väite totta.
+- Malli voi olla väärässä ja jättää löytämättä asioita. Kommentti sanoo itse "can be wrong". Tarkistus lisäksi tarkastaa vain sijainnin, ei sitä onko väite totta. Lainaus ja viittausten suodatus eivät estä manipuloitua mallia vastaamasta "ei löydöksiä": koodi ei erota väärää tyhjää tulosta oikeasta.
 - Vain lisätyt rivit ja yksi mallikutsu. Repon muuta koodia ei lueta, paitsi valinnainen `context-lines` (muutama muuttumaton rivi jokaisen muutoslohkon ympäriltä samasta tiedostosta), ei rivikohtaisia kommentteja (yksi yhteenvetokommentti, päivitetään paikallaan), ei keskustelua eikä automaattisia korjauksia.
 - Suuri PR katkaistaan tokenkattoon: tiedostot, jotka eivät mahdu, näkyvät kommentin kohdassa "Not reviewed". Tiedostolistasta luetaan enintään 300 tiedostoa; loput merkitään tarkistamatta jääneiksi.
 - Kommentissa näytetään enintään 10 löydöstä, ja mallikutsun aikakatkaisu on 60 sekuntia. Jos kutsu epäonnistuu, kommenttia ei julkaista, eikä PR:ää estetä (paitsi jos `fail-on-error` on `true`).

