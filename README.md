@@ -6,7 +6,7 @@
 
 A GitHub Action that posts one AI review comment per pull request with a hard token ceiling, an explicit "I do not know" answer, and no access to PR code or secrets. It works with any OpenAI-compatible endpoint (OpenRouter, LiteLLM, OpenAI and others).
 
-**In short:** it never checks out or runs PR code, sends only redacted diff text to any OpenAI-compatible endpoint, refuses `pull_request_target`, does nothing on fork PRs (no key), and only accepts findings that point at added lines the model was actually shown. Zero runtime dependencies, Node 24 runtime.
+**In short:** it never checks out or runs PR code. It sends the redacted diff text to the OpenAI-compatible endpoint you choose; the PR title and the file names are sent too and are not redacted. It refuses `pull_request_target`, does nothing on fork PRs (no key), and only accepts findings that point at added lines the model was actually shown. Zero runtime dependencies, Node 24 runtime.
 
 **Technologies:** JavaScript (ESM), Node.js 22/24, `node:test`. No runtime dependencies.
 
@@ -126,7 +126,7 @@ The ceiling is in tokens, not dollars: tokens are known before the call, dollar 
 
 ## Limitations
 
-- Redaction misses unknown secret formats. One known gap: in an assignment such as `token=abc123;def456` only the part before `;` is hidden. An edge test records this as a known gap (`todo`). Details and other limits of the design: [`SECURITY.md`](SECURITY.md).
+- Redaction misses unknown secret formats and secrets without a recognizable name or shape. The PR title and the file names are not redacted at all. Details and other limits of the design: [`SECURITY.md`](SECURITY.md).
 - The model can be wrong and can miss things. The comment itself says "can be wrong". The check also verifies only the location, not whether the claim is true.
 - Added lines only, and one model call. Other repository code is not read, except the optional `context-lines` (a few unchanged lines around each hunk, from the same file), no line-by-line comments (one summary comment, updated in place), no conversation and no automatic fixes.
 - A large PR is cut at the token ceiling: files that do not fit appear in the "Not reviewed" section of the comment. At most 300 files are read from the file list; the rest are marked as not reviewed.
@@ -155,7 +155,7 @@ Requires Node.js 22 or newer (`engines` in `package.json`); CI runs the tests on
 npm test      # node --test "test/*.test.js"
 ```
 
-The suite has 247 tests: 246 pass and 1 is marked `todo` (a known gap, see above), with no failures. They run without a network and without keys. The source has also been broken on purpose (e.g. removing a limit, bypassing redaction, following a redirect) to check that the tests catch it.
+The CI badge at the top shows whether the suite passes on `master`. The tests run without a network and without keys. The source has also been broken on purpose (e.g. removing a limit, bypassing redaction, following a redirect) to check that the tests catch it.
 
 ## License
 

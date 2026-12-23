@@ -1,5 +1,5 @@
 name: "Budgeted AI PR Reviewer"
-description: "AI pull request review with a hard token ceiling and an explicit 'I do not know' answer. Never reads PR code or secrets."
+description: "AI PR review with a hard token ceiling and an 'I do not know' answer. No checkout; sends the PR diff to the model you choose."
 author: "Tony Weckström"
 branding:
   icon: "shield"
