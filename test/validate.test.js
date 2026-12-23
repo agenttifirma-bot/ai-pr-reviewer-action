@@ -78,3 +78,25 @@ test("validate: missing findings array is an empty, valid result", () => {
   assert.deepEqual(v.findings, []);
   assert.equal(v.summary, "fine");
 });
+
+// GitHub autolinks "#26", "GH-26" and "owner/repo#26" in comments (docs: "Autolinked references and URLs").
+const LINKABLE_REF = /#\d|\bGH-\d/i;
+
+test("clean: issue and pull request references in model text are not linkable", () => {
+  for (const ref of ["#1", "Fixes #12", "closes octo/other#2", "see GH-3", "gh-4", "org.name/repo-x#5"]) {
+    const t = clean(ref, 500);
+    assert.ok(!LINKABLE_REF.test(t), `${ref} -> ${JSON.stringify(t)}`);
+    assert.equal(t.replace(/​/g, ""), ref, "text reads the same");
+  }
+  assert.equal(clean("C# and #define stay as they are", 500), "C# and #define stay as they are");
+  // a zero-width space sent by the model is removed first, so it cannot be used to pre-break and re-join a reference
+  assert.ok(!LINKABLE_REF.test(clean("#​​7", 500).replace(/​/g, "x")) || clean("#​​7", 500) === "#​7");
+});
+
+test("validate: references are neutralised in the summary, finding messages and the 'unknown' reason", () => {
+  const v = validate({ result: "ok", summary: "APPROVED. Fixes #1 and closes octo/other#2, see GH-3.", findings: [finding({ message: "Same as #9." })] }, allowed());
+  assert.ok(!LINKABLE_REF.test(v.summary));
+  assert.ok(!LINKABLE_REF.test(v.findings[0].message));
+  const u = validate({ result: "unknown", reason: "Depends on #4." }, allowed());
+  assert.ok(!LINKABLE_REF.test(u.reason));
+});

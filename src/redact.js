@@ -10,7 +10,22 @@ const RULES = [
   [/\b\d{8,10}:[A-Za-z0-9_-]{30,}\b/g, "[REDACTED bot token]"],
   [/\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g, "[REDACTED jwt]"],
   [/\bBearer\s+[A-Za-z0-9._~+/-]{20,}=*/gi, "Bearer [REDACTED]"],
+  // Stripe secret (sk_) and restricted (rk_) keys. Publishable pk_ keys are public by design and stay.
+  [/\b[rs]k_(?:live|test)_[A-Za-z0-9]{16,}\b/g, "[REDACTED stripe key]"],
+  [/\bAIza[0-9A-Za-z_-]{35}(?![0-9A-Za-z_-])/g, "[REDACTED google api key]"],
+  // `scheme://user:password@host`: only the password is replaced, so the reviewer still sees user and host.
+  // Every part is bounded and none of them can cross `/`, `@` or whitespace, so the scan stays linear.
+  [/\b([A-Za-z][A-Za-z0-9+.-]{0,30}:\/\/[^\s:@/]{0,256}:)[^\s@/]{1,256}@/g, (_m, userPart) => `${userPart}[REDACTED]@`],
 ];
+// `Basic <base64>` is redacted only when the token decodes to printable `user:password`. Then the word "basic"
+// in prose ("Basic authentication") stays, because such words are not valid base64 of a `user:password` pair.
+const BASIC = /\b(Basic\s+)([A-Za-z0-9+/]{8,1024}={0,2})(?![A-Za-z0-9+/=])/gi;
+
+function looksLikeBasicCredentials(b64) {
+  if (b64.length % 4 !== 0) return false;
+  const decoded = Buffer.from(b64, "base64").toString("latin1");
+  return decoded.includes(":") && /^[\x20-\x7e]+$/.test(decoded);
+}
 // Assignments are found in two linear steps. PREFIX matches only `name<quote?><sep><quote?>` and the callback
 // checks the name against SECRET_WORD. Only for secret names is the value read (VALUE, sticky), so a non-secret
 // name never swallows a later secret assignment (`user=bob&token=abcdef123`). Putting the keyword inside one
@@ -53,11 +68,16 @@ export function redact(text) {
   let count = 0;
   let out = String(text);
   for (const [re, label] of RULES) {
-    out = out.replace(re, () => {
+    out = out.replace(re, (...match) => {
       count += 1;
-      return label;
+      return typeof label === "function" ? label(...match) : label;
     });
   }
+  out = out.replace(BASIC, (whole, prefix, b64) => {
+    if (!looksLikeBasicCredentials(b64)) return whole;
+    count += 1;
+    return `${prefix}[REDACTED]`;
+  });
   out = redactAssignments(out, () => {
     count += 1;
   });

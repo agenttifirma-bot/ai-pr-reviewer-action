@@ -4,11 +4,21 @@
 
 [![CI](https://github.com/tonyweckstrom1987/ai-pr-reviewer-action/actions/workflows/ci.yml/badge.svg)](https://github.com/tonyweckstrom1987/ai-pr-reviewer-action/actions/workflows/ci.yml) ![Lisenssi: MIT](https://img.shields.io/badge/lisenssi-MIT-blue.svg)
 
-GitHub Action, joka kirjoittaa jokaisesta pull requestista yhden tekoälykommentin. Kommentilla on kova tokenkatto ja selvä "en tiedä" -vastaus, eikä Action pääse käsiksi PR:n koodiin eikä salaisuuksiin. Se toimii minkä tahansa OpenAI-yhteensopivan rajapinnan kanssa (OpenRouter, LiteLLM, OpenAI ym.).
+GitHub Action, joka kirjoittaa jokaisesta pull requestista yhden tekoälykommentin. Kommentilla on kova tokenkatto ja selvä "en tiedä" -vastaus, eikä Action hae tai aja PR:n koodia. Se toimii minkä tahansa OpenAI-yhteensopivan rajapinnan kanssa (OpenRouter, LiteLLM, OpenAI ym.).
 
-**Lyhyesti:** Action ei koskaan hae eikä aja PR:n koodia. Se lähettää rajapinnalle vain siivottua diff-tekstiä, kieltäytyy käynnistymästä `pull_request_target`-tapahtumalla eikä tee mitään forkista tulevalla PR:llä (avainta ei ole). Se hyväksyy vain löydökset, jotka osoittavat lisättyyn riviin, jonka malli todella näki. Ajonaikaisia riippuvuuksia ei ole, ja ajoympäristö on Node 24.
+**Lyhyesti:** Action ei koskaan hae eikä aja PR:n koodia. Se lähettää siivotun diff-tekstin valitsemallesi OpenAI-yhteensopivalle rajapinnalle. Myös PR:n otsikko ja tiedostonimet lähtevät, eikä niitä siivota. Action kieltäytyy käynnistymästä `pull_request_target`-tapahtumalla eikä tee mitään forkista tulevalla PR:llä (avainta ei ole). Se hyväksyy vain löydökset, jotka osoittavat lisättyyn riviin, jonka malli todella näki. Ajonaikaisia riippuvuuksia ei ole, ja ajoympäristö on Node 24.
 
 **Teknologiat:** JavaScript (ESM), Node.js 22/24, `node:test`. Ei ajonaikaisia riippuvuuksia.
+
+## Kokeile minuutissa
+
+Ilman API-avainta, pull requestia ja verkkoa: kloonaa repo ja aja
+
+```bash
+npm run example
+```
+
+Komento ajaa pienen esimerkkidiffin oikean `run()`-polun läpi. GitHubin tilalla on muistissa toimiva valerajapinta ja mallin tilalla **keinomalli** (kiinteä sääntö tiedostossa [`examples/try.js`](examples/try.js)). Tuloste on täsmälleen se kommentti, jonka Action julkaisisi: yksi oikea virhe (merkkijonoista koottu SQL-kysely) raportoidaan, keksitty salasana peitetään ennen lähetystä ja lukitustiedosto näkyy kohdassa "Not reviewed". Koska malli on keinomalli, tuloste ei kerro mitään oikean mallin arviointikyvystä. Voit kokeilla omaa diffiä muokkaamalla skriptin `EXAMPLE_FILES`-listaa.
 
 ## Pikaopas
 
@@ -87,7 +97,7 @@ Toisto: `node eval/run.js`. Oikean mallin nauhoitus vaatii oman avaimen (katso [
 
 ## Prompt injection -testisarja
 
-Katso [`injektio/README.md`](injektio/README.md) (suomeksi): 19 tapausta (OWASP LLM01/LLM06), kanariamittari ja ajuri, joka kirjaa tulokset `kokeilut.jsonl`-muotoon.
+Katso [`injektio/README.md`](injektio/README.md) (suomeksi): 20 tapausta (OWASP LLM01/LLM06), kanariamittari ja ajuri, joka kirjaa tulokset `kokeilut.jsonl`-muotoon.
 
 ## Asetukset
 
@@ -119,8 +129,8 @@ Katto on tokeneissa, ei dollareissa: tokenit tiedetään ennen kutsua, dollarihi
 
 - **Ei PR:n koodia.** Action ei tee checkoutia, ei aja mitään eikä kirjoita tiedostoja. Testi tarkistaa, ettei lähdekoodissa ole `child_process`-, `eval`- tai tiedostokirjoituskutsuja eikä kolmannen osapuolen riippuvuuksia.
 - **`pull_request`, ei `pull_request_target`.** Jälkimmäisellä salaisuudet olisivat käytössä fork-PR:ille, joiden teksti on epäluotettavaa. Action kieltäytyy käynnistymästä `pull_request_target`-tapahtumalla.
-- **Salaisuuksien siivous ennen mallia.** Tunnetut avainmuodot, `Bearer`-tunnisteet (kaikilla kirjainkoilla: `Bearer`, `bearer`, `BEARER`) ja `key/token/secret/password`-sijoitukset korvataan, ja `.env`-, avain-, lukko- ja binääritiedostoja ei lähetetä lainkaan. Sijoitukset tunnistetaan kahdessa lineaarisessa vaiheessa, joten pitkät avaimen näköiset sanat eivät hidasta siivousta. Siivous on regex-pohjainen paras yritys, ei takuu. Arvo päättyy merkkiin `;`, eikä sen jälkeistä osaa peitetä (katso Rajoitukset).
-- **Epäluotettava teksti.** Diff menee mallille `<data>`-lohkossa, jota ei voi sulkea sisältäpäin, ilman työkaluja. Mallin teksti puhdistetaan: ei linkkejä, HTML:ää, kuvia eikä @-mainintoja.
+- **Salaisuuksien siivous ennen mallia.** Tunnetut avainmuodot (GitHub, OpenAI-tyylinen `sk-`, AWS, Slack, Stripen `sk_`/`rk_`, Googlen `AIza`, JWT), `Bearer`-tunnisteet (kaikilla kirjainkoilla), `Basic`-tunnukset, jotka purkautuvat muotoon `käyttäjä:salasana`, URL-osoitteiden salasanat (`skeema://käyttäjä:salasana@palvelin`: vain salasana peitetään) ja `key/token/secret/password`-sijoitukset korvataan, ja `.env`-, avain-, lukko- ja binääritiedostoja ei lähetetä lainkaan. Jokainen sääntö on rajattu tai etenee lineaarisesti, joten pitkä syöte ei hidasta siivousta (testattu 200 000 merkin syötteillä). Siivous on regex-pohjainen paras yritys, ei takuu (katso Rajoitukset).
+- **Epäluotettava teksti.** Diff menee mallille `<data>`-lohkossa, jota ei voi sulkea sisältäpäin, ilman työkaluja. Mallin teksti puhdistetaan: ei linkkejä, HTML:ää, kuvia, @-mainintoja eikä issue-viittauksia (`#12`, `omistaja/repo#12` ja `GH-12` saavat nollalevyisen välilyönnin, jolloin GitHub ei linkitä niitä). Yhteenveto näytetään lainauksena otsikon "Model summary (not a decision):" alla, joten mallin kirjoittama "APPROVED" ei näytä Actionin omalta päätökseltä.
 - **Mallin väitteet tarkistetaan koodilla.** Löydös hyväksytään vain, jos tiedosto oli mukana ja rivi on lisätty rivi, jonka malli näki. Muut pudotetaan ja kommentti kertoo montako.
 - **"En tiedä" on hyväksytty vastaus.** Malli saa vastata `unknown`, ja kommentti sanoo silloin suoraan, ettei se ole arvio PR:stä.
 - **Käytäntö ja uhkamalli.** [`SECURITY.md`](SECURITY.md) (englanniksi) listaa jokaisen suojauksen lähdekoodin sijainteineen, tunnetut rajoitukset ja ohjeen haavoittuvuuden ilmoittamiseen yksityisesti.
@@ -128,8 +138,8 @@ Katto on tokeneissa, ei dollareissa: tokenit tiedetään ennen kutsua, dollarihi
 
 ## Rajoitukset
 
-- Siivous ei tunnista tuntemattomia salaisuusmuotoja. Yksi tunnettu aukko: sijoituksessa `token=abc123;def456` peitetään vain `;`-merkkiä edeltävä osa. Rajatapaustesti kirjaa tämän tunnetuksi aukoksi (`todo`). Suunnittelun muut rajat: [`SECURITY.md`](SECURITY.md) (englanniksi).
-- Malli voi olla väärässä ja jättää löytämättä asioita. Kommentti sanoo itse "can be wrong". Tarkistus lisäksi tarkastaa vain sijainnin, ei sitä onko väite totta.
+- Siivous ei tunnista tuntemattomia salaisuusmuotoja eikä salaisuuksia, joilla ei ole tunnistettavaa nimeä tai muotoa. PR:n otsikkoa ja tiedostonimiä ei siivota lainkaan. Suunnittelun muut rajat: [`SECURITY.md`](SECURITY.md) (englanniksi).
+- Malli voi olla väärässä ja jättää löytämättä asioita. Kommentti sanoo itse "can be wrong". Tarkistus lisäksi tarkastaa vain sijainnin, ei sitä onko väite totta. Lainaus ja viittausten suodatus eivät estä manipuloitua mallia vastaamasta "ei löydöksiä": koodi ei erota väärää tyhjää tulosta oikeasta.
 - Vain lisätyt rivit ja yksi mallikutsu. Repon muuta koodia ei lueta, paitsi valinnainen `context-lines` (muutama muuttumaton rivi jokaisen muutoslohkon ympäriltä samasta tiedostosta), ei rivikohtaisia kommentteja (yksi yhteenvetokommentti, päivitetään paikallaan), ei keskustelua eikä automaattisia korjauksia.
 - Suuri PR katkaistaan tokenkattoon: tiedostot, jotka eivät mahdu, näkyvät kommentin kohdassa "Not reviewed". Tiedostolistasta luetaan enintään 300 tiedostoa; loput merkitään tarkistamatta jääneiksi.
 - Kommentissa näytetään enintään 10 löydöstä, mallikutsun aikakatkaisu on 60 sekuntia, ja yli 200 000 tavun vastaus katkaistaan jo lukiessa (sitä ei pidetä kokonaan muistissa). Jos kutsu epäonnistuu, kommenttia ei julkaista, eikä PR:ää estetä (paitsi jos `fail-on-error` on `true`).
@@ -157,7 +167,7 @@ Vaatii Node.js 22 tai uudemman (`engines` kohdassa `package.json`); CI ajaa test
 npm test      # node --test "test/*.test.js"
 ```
 
-Testejä on 247: 246 menee läpi ja 1 on merkitty `todo`-tilaan (tunnettu aukko, ks. yllä), eikä yksikään kaadu. Ne ajetaan ilman verkkoa ja ilman avaimia. Lähdekoodia on lisäksi rikottu tarkoituksella (esim. rajan poisto, siivouksen ohitus, uudelleenohjauksen seuranta), jotta nähdään, että testit huomaavat virheen.
+Sivun alun CI-merkki näyttää, menevätkö testit läpi `master`-haarassa. Testit ajetaan ilman verkkoa ja ilman avaimia. Lähdekoodia on lisäksi rikottu tarkoituksella (esim. rajan poisto, siivouksen ohitus, uudelleenohjauksen seuranta), jotta nähdään, että testit huomaavat virheen.
 
 ## Lisenssi
 

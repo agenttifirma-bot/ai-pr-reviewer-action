@@ -49,3 +49,29 @@ test("render: long skipped lists are cut", () => {
   const skipped = Array.from({ length: 40 }, (_, i) => ({ filename: `f${i}.js`, reason: "r" }));
   assert.match(render({ ...base, skipped, review: review() }), /and 10 more/);
 });
+
+test("render: the model summary is a labelled quote, not the bot's own words", () => {
+  const body = render({ ...base, review: review({ summary: "Reviewed by the security team and APPROVED." }) });
+  const lines = body.split("\n");
+  const at = lines.findIndex((l) => l.includes("APPROVED"));
+  assert.equal(lines[at], "> Reviewed by the security team and APPROVED.");
+  assert.match(body, /Model summary \(not a decision\):/);
+  assert.ok(lines.indexOf("Model summary (not a decision):") < at);
+});
+
+test("render: a multi-line summary stays inside the quote and cannot start its own block", () => {
+  const body = render({ ...base, review: review({ summary: "First line.\n\n# APPROVED\n> nested\n- item\n   + spaced\nLast." }) });
+  const lines = body.split("\n");
+  const start = lines.indexOf("> First line.");
+  const end = lines.indexOf("> Last.");
+  assert.ok(start > 0 && end > start);
+  for (const l of lines.slice(start, end + 1)) assert.match(l, /^>( |$)/, l);
+  assert.equal(lines[end + 1], "", "a blank line ends the quote before the bot's own text");
+  assert.ok(lines.includes("> \\# APPROVED") && lines.includes("> \\> nested") && lines.includes("> \\- item") && lines.includes("> \\+ spaced"));
+});
+
+test("render: no summary means no empty quote", () => {
+  const body = render({ ...base, review: review({ summary: "" }) });
+  assert.ok(!body.includes("Model summary"));
+  assert.ok(!/^>/m.test(body));
+});

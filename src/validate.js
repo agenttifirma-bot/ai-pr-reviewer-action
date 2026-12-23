@@ -7,7 +7,7 @@ export class ValidationError extends Error {
   }
 }
 
-/** Text that came from the model is never trusted as markup: no links, HTML, images or @mentions. */
+/** Text that came from the model is never trusted as markup: no links, HTML, images, @mentions or issue references. */
 export function clean(text, max) {
   let t = String(text ?? "");
   t = t.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]+/g, " ");
@@ -15,6 +15,9 @@ export function clean(text, max) {
   t = t.replace(/<[^>]*>/g, " ");
   t = t.replace(/\b(?:https?:\/\/|www\.)\S+/gi, "[link removed]");
   t = t.replace(/@(?=\w)/g, "@\u200b");
+  // "#12", "owner/repo#12" and "GH-12" would become issue links (and cross-references in the other issue);
+  // a zero-width space after "#" or "GH-" keeps the text readable but not a reference
+  t = t.replace(/#(?=\d)/g, "#\u200b").replace(/\b(GH-)(?=\d)/gi, "$1\u200b");
   t = t.replace(/`/g, "'");
   return t.replace(/\s+/g, " ").trim().slice(0, max);
 }

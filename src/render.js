@@ -18,6 +18,16 @@ export function parseMarker(body) {
 const tick = (s) => String(s).replace(/[\u0000-\u001f\u007f\u0085\u2028\u2029]+/g, " ").replace(/`/g, "'");
 
 /**
+ * Model text as a Markdown quote. Every line keeps the "> " prefix (a blank line would end the quote), and a line
+ * that starts with block markup (#, >, -, +, *, =, |) is escaped, so the model cannot add a heading or a second quote
+ * level that looks like the bot's own text.
+ */
+const quote = (s) => String(s).split(/\r\n|[\n\r\u2028\u2029]/).map((l) => {
+  const t = l.trim();
+  return t === "" ? ">" : `> ${t.replace(/^[#>*+=|-]/, "\\$&")}`;
+});
+
+/**
  * @param {object} r {review, sha, runs, skipped, redacted, usage, costUsd, model, reviewedFiles}
  */
 export function render(r) {
@@ -26,7 +36,7 @@ export function render(r) {
   if (v.result === "unknown") {
     out.push(`**I do not know.** ${v.reason}`, "", "Nothing here is a verdict on this pull request.");
   } else {
-    if (v.summary) out.push(v.summary, "");
+    if (v.summary) out.push("Model summary (not a decision):", "", ...quote(v.summary), "");
     if (v.findings.length === 0) {
       out.push("No issues found in the parts that were reviewed. That is not a guarantee: see \"Not reviewed\" below.");
     } else {
