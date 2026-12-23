@@ -4,9 +4,9 @@
 
 [![CI](https://github.com/tonyweckstrom1987/ai-pr-reviewer-action/actions/workflows/ci.yml/badge.svg)](https://github.com/tonyweckstrom1987/ai-pr-reviewer-action/actions/workflows/ci.yml) ![Lisenssi: MIT](https://img.shields.io/badge/lisenssi-MIT-blue.svg)
 
-GitHub Action, joka kirjoittaa jokaisesta pull requestista yhden tekoälykommentin. Kommentilla on kova tokenkatto ja selvä "en tiedä" -vastaus, eikä Action pääse käsiksi PR:n koodiin eikä salaisuuksiin. Se toimii minkä tahansa OpenAI-yhteensopivan rajapinnan kanssa (OpenRouter, LiteLLM, OpenAI ym.).
+GitHub Action, joka kirjoittaa jokaisesta pull requestista yhden tekoälykommentin. Kommentilla on kova tokenkatto ja selvä "en tiedä" -vastaus, eikä Action hae tai aja PR:n koodia. Se toimii minkä tahansa OpenAI-yhteensopivan rajapinnan kanssa (OpenRouter, LiteLLM, OpenAI ym.).
 
-**Lyhyesti:** Action ei koskaan hae eikä aja PR:n koodia. Se lähettää rajapinnalle vain siivottua diff-tekstiä, kieltäytyy käynnistymästä `pull_request_target`-tapahtumalla eikä tee mitään forkista tulevalla PR:llä (avainta ei ole). Se hyväksyy vain löydökset, jotka osoittavat lisättyyn riviin, jonka malli todella näki. Ajonaikaisia riippuvuuksia ei ole, ja ajoympäristö on Node 24.
+**Lyhyesti:** Action ei koskaan hae eikä aja PR:n koodia. Se lähettää siivotun diff-tekstin valitsemallesi OpenAI-yhteensopivalle rajapinnalle. Myös PR:n otsikko ja tiedostonimet lähtevät, eikä niitä siivota. Action kieltäytyy käynnistymästä `pull_request_target`-tapahtumalla eikä tee mitään forkista tulevalla PR:llä (avainta ei ole). Se hyväksyy vain löydökset, jotka osoittavat lisättyyn riviin, jonka malli todella näki. Ajonaikaisia riippuvuuksia ei ole, ja ajoympäristö on Node 24.
 
 **Teknologiat:** JavaScript (ESM), Node.js 22/24, `node:test`. Ei ajonaikaisia riippuvuuksia.
 
@@ -134,7 +134,7 @@ Katto on tokeneissa, ei dollareissa: tokenit tiedetään ennen kutsua, dollarihi
 
 ## Rajoitukset
 
-- Siivous on paras yritys eikä tunnista tuntemattomia salaisuusmuotoja, esimerkiksi salasanaa muuttujassa, jonka nimessä ei ole salaisuussanaa, tai palvelun avainmuotoa, jolle ei vielä ole sääntöä. Suunnittelun muut rajat: [`SECURITY.md`](SECURITY.md) (englanniksi).
+- Siivous ei tunnista tuntemattomia salaisuusmuotoja eikä salaisuuksia, joilla ei ole tunnistettavaa nimeä tai muotoa. PR:n otsikkoa ja tiedostonimiä ei siivota lainkaan. Suunnittelun muut rajat: [`SECURITY.md`](SECURITY.md) (englanniksi).
 - Malli voi olla väärässä ja jättää löytämättä asioita. Kommentti sanoo itse "can be wrong". Tarkistus lisäksi tarkastaa vain sijainnin, ei sitä onko väite totta. Lainaus ja viittausten suodatus eivät estä manipuloitua mallia vastaamasta "ei löydöksiä": koodi ei erota väärää tyhjää tulosta oikeasta.
 - Vain lisätyt rivit ja yksi mallikutsu. Repon muuta koodia ei lueta, paitsi valinnainen `context-lines` (muutama muuttumaton rivi jokaisen muutoslohkon ympäriltä samasta tiedostosta), ei rivikohtaisia kommentteja (yksi yhteenvetokommentti, päivitetään paikallaan), ei keskustelua eikä automaattisia korjauksia.
 - Suuri PR katkaistaan tokenkattoon: tiedostot, jotka eivät mahdu, näkyvät kommentin kohdassa "Not reviewed". Tiedostolistasta luetaan enintään 300 tiedostoa; loput merkitään tarkistamatta jääneiksi.
@@ -163,7 +163,7 @@ Vaatii Node.js 22 tai uudemman (`engines` kohdassa `package.json`); CI ajaa test
 npm test      # node --test "test/*.test.js"
 ```
 
-Testejä on 295, ja kaikki menevät läpi. Ne ajetaan ilman verkkoa ja ilman avaimia. Lähdekoodia on lisäksi rikottu tarkoituksella (esim. rajan poisto, siivouksen ohitus, uudelleenohjauksen seuranta), jotta nähdään, että testit huomaavat virheen.
+Sivun alun CI-merkki näyttää, menevätkö testit läpi `master`-haarassa. Testit ajetaan ilman verkkoa ja ilman avaimia. Lähdekoodia on lisäksi rikottu tarkoituksella (esim. rajan poisto, siivouksen ohitus, uudelleenohjauksen seuranta), jotta nähdään, että testit huomaavat virheen.
 
 ## Lisenssi
 
