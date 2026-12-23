@@ -97,7 +97,7 @@ Reproduce: `node eval/run.js`. Recording a real model needs your own key (see [`
 
 ## Prompt injection test suite
 
-See [`injektio/README.md`](injektio/README.md) (written in Finnish): 19 cases (OWASP LLM01/LLM06), a canary metric, and a runner that records results in `kokeilut.jsonl` format.
+See [`injektio/README.md`](injektio/README.md) (written in Finnish): 20 cases (OWASP LLM01/LLM06), a canary metric, and a runner that records results in `kokeilut.jsonl` format.
 
 Offline result with a stub model that obeys everything: the code limits held in 3 of 19 cases (one is the control); 16 were obeyed (stub models only, no real model): [`injektio/RESULTS.md`](injektio/RESULTS.md).
 
@@ -128,7 +128,7 @@ The ceiling is in tokens, not dollars: tokens are known before the call, dollar 
 - **No PR code.** The Action does no checkout, runs nothing and writes no files. A test checks that the source contains no `child_process`, `eval` or file-writing calls and no third-party dependencies.
 - **`pull_request`, not `pull_request_target`.** With the latter, secrets would be available to fork PRs, whose text is untrusted. The Action refuses to start on the `pull_request_target` event.
 - **Secret redaction before the model.** Known key formats (GitHub, OpenAI-style `sk-`, AWS, Slack, Stripe `sk_`/`rk_`, Google `AIza`, JWT), `Bearer` tokens (any letter case), `Basic` credentials that decode to `user:password`, passwords in URLs (`scheme://user:password@host`: only the password is hidden) and `key/token/secret/password` assignments are replaced, and `.env`, key, lock and binary files are not sent at all. Every rule is bounded or matched in linear steps, so long inputs cannot make the redaction slow (tested with 200 000-character inputs). Redaction is a regex-based best effort, not a guarantee (see Limitations).
-- **Untrusted text.** The diff goes to the model in a `<data>` block that cannot be closed from the inside, without tools. The model's text is sanitized: no links, HTML, images or @-mentions.
+- **Untrusted text.** The diff goes to the model in a `<data>` block that cannot be closed from the inside, without tools. The model's text is sanitized: no links, HTML, images, @-mentions or issue references (`#12`, `owner/repo#12` and `GH-12` get a zero-width space, so GitHub does not link them). The summary is shown as a quote under "Model summary (not a decision):", so a model that writes "APPROVED" does not look like the action's own verdict.
 - **The model's claims are checked by code.** A finding is accepted only if the file was included and the line is an added line the model saw. Others are dropped and the comment says how many.
 - **"I do not know" is an accepted answer.** The model may answer `unknown`, and the comment then says plainly that it is not an assessment of the PR.
 - **Policy and threat model.** [`SECURITY.md`](SECURITY.md) lists each protection with its source location, the known limitations, and how to report a vulnerability privately.
@@ -137,7 +137,7 @@ The ceiling is in tokens, not dollars: tokens are known before the call, dollar 
 ## Limitations
 
 - Redaction is best effort and misses unknown secret formats, for example a password in a plain variable whose name has no secret word in it, or a provider key format that has no rule yet. Details and other limits of the design: [`SECURITY.md`](SECURITY.md).
-- The model can be wrong and can miss things. The comment itself says "can be wrong". The check also verifies only the location, not whether the claim is true.
+- The model can be wrong and can miss things. The comment itself says "can be wrong". The check also verifies only the location, not whether the claim is true. The quote and the reference filter do not stop a manipulated model from answering "no issues found": the code cannot tell a false empty result from a true one.
 - Added lines only, and one model call. Other repository code is not read, except the optional `context-lines` (a few unchanged lines around each hunk, from the same file), no line-by-line comments (one summary comment, updated in place), no conversation and no automatic fixes.
 - A large PR is cut at the token ceiling: files that do not fit appear in the "Not reviewed" section of the comment. At most 300 files are read from the file list; the rest are marked as not reviewed.
 - The comment shows at most 10 findings, and the model call times out after 60 seconds. If the call fails, no comment is posted and the PR is not blocked (unless `fail-on-error` is `true`).
