@@ -2,10 +2,10 @@
   "name": "ai-pr-reviewer-action",
   "version": "0.1.2",
   "private": true,
-  "description": "GitHub Action: AI pull request review with a hard token ceiling, an explicit 'unknown' answer and no access to PR code or secrets.",
+  "description": "GitHub Action: AI pull request review with a hard token ceiling, an explicit 'unknown' answer and no checkout or execution of PR code.",
   "license": "MIT",
   "author": "Tony Weckström",
   "type": "module",
   "engines": { "node": ">=22" },
-  "scripts": { "test": "node --test \"test/*.test.js\"" }
+  "scripts": { "test": "node --test \"test/*.test.js\"", "example": "node examples/try.js" }
 }

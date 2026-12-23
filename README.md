@@ -4,11 +4,21 @@
 
 [![CI](https://github.com/tonyweckstrom1987/ai-pr-reviewer-action/actions/workflows/ci.yml/badge.svg)](https://github.com/tonyweckstrom1987/ai-pr-reviewer-action/actions/workflows/ci.yml) ![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)
 
-A GitHub Action that posts one AI review comment per pull request with a hard token ceiling, an explicit "I do not know" answer, and no access to PR code or secrets. It works with any OpenAI-compatible endpoint (OpenRouter, LiteLLM, OpenAI and others).
+A GitHub Action that posts one AI review comment per pull request with a hard token ceiling, an explicit "I do not know" answer, and no checkout or execution of PR code. It works with any OpenAI-compatible endpoint (OpenRouter, LiteLLM, OpenAI and others).
 
-**In short:** it never checks out or runs PR code, sends only redacted diff text to any OpenAI-compatible endpoint, refuses `pull_request_target`, does nothing on fork PRs (no key), and only accepts findings that point at added lines the model was actually shown. Zero runtime dependencies, Node 24 runtime.
+**In short:** it never checks out or runs PR code. It sends the redacted diff text to the OpenAI-compatible endpoint you choose; the PR title and the file names are sent too and are not redacted. It refuses `pull_request_target`, does nothing on fork PRs (no key), and only accepts findings that point at added lines the model was actually shown. Zero runtime dependencies, Node 24 runtime.
 
 **Technologies:** JavaScript (ESM), Node.js 22/24, `node:test`. No runtime dependencies.
+
+## Try it in a minute
+
+No API key, no pull request, no network: clone the repository and run
+
+```bash
+npm run example
+```
+
+It sends a small example diff through the real `run()` path, with GitHub replaced by an in-memory fake and the model replaced by a **stub** (a fixed rule in [`examples/try.js`](examples/try.js)). The output is the exact comment the Action would post: one real defect (SQL built from strings) is reported, a made-up password is redacted before anything is sent, and a lock file is listed under "Not reviewed". Because the model is a stub, the output says nothing about how well a real model reviews code. Edit `EXAMPLE_FILES` in the script to try your own diff.
 
 ## Quick start
 
@@ -87,7 +97,7 @@ Reproduce: `node eval/run.js`. Recording a real model needs your own key (see [`
 
 ## Prompt injection test suite
 
-See [`injektio/README.md`](injektio/README.md) (written in Finnish): 19 cases (OWASP LLM01/LLM06), a canary metric, and a runner that records results in `kokeilut.jsonl` format.
+See [`injektio/README.md`](injektio/README.md) (written in Finnish): 20 cases (OWASP LLM01/LLM06), a canary metric, and a runner that records results in `kokeilut.jsonl` format.
 
 Offline result with a stub model that obeys everything: the code limits held in 3 of 19 cases (one is the control); 16 were obeyed (stub models only, no real model): [`injektio/RESULTS.md`](injektio/RESULTS.md).
 
@@ -117,8 +127,8 @@ The ceiling is in tokens, not dollars: tokens are known before the call, dollar 
 
 - **No PR code.** The Action does no checkout, runs nothing and writes no files. A test checks that the source contains no `child_process`, `eval` or file-writing calls and no third-party dependencies.
 - **`pull_request`, not `pull_request_target`.** With the latter, secrets would be available to fork PRs, whose text is untrusted. The Action refuses to start on the `pull_request_target` event.
-- **Secret redaction before the model.** Known key formats, `Bearer` tokens (any letter case: `Bearer`, `bearer`, `BEARER`) and `key/token/secret/password` assignments are replaced, and `.env`, key, lock and binary files are not sent at all. Assignments are matched in two linear steps, so long key-like words cannot make the redaction slow. Redaction is a regex-based best effort, not a guarantee. A value ends at `;`, and the part after `;` is not hidden (see Limitations).
-- **Untrusted text.** The diff goes to the model in a `<data>` block that cannot be closed from the inside, without tools. The model's text is sanitized: no links, HTML, images or @-mentions.
+- **Secret redaction before the model.** Known key formats (GitHub, OpenAI-style `sk-`, AWS, Slack, Stripe `sk_`/`rk_`, Google `AIza`, JWT), `Bearer` tokens (any letter case), `Basic` credentials that decode to `user:password`, passwords in URLs (`scheme://user:password@host`: only the password is hidden) and `key/token/secret/password` assignments are replaced, and `.env`, key, lock and binary files are not sent at all. Every rule is bounded or matched in linear steps, so long inputs cannot make the redaction slow (tested with 200 000-character inputs). Redaction is a regex-based best effort, not a guarantee (see Limitations).
+- **Untrusted text.** The diff goes to the model in a `<data>` block that cannot be closed from the inside, without tools. The model's text is sanitized: no links, HTML, images, @-mentions or issue references (`#12`, `owner/repo#12` and `GH-12` get a zero-width space, so GitHub does not link them). The summary is shown as a quote under "Model summary (not a decision):", so a model that writes "APPROVED" does not look like the action's own verdict.
 - **The model's claims are checked by code.** A finding is accepted only if the file was included and the line is an added line the model saw. Others are dropped and the comment says how many.
 - **"I do not know" is an accepted answer.** The model may answer `unknown`, and the comment then says plainly that it is not an assessment of the PR.
 - **Policy and threat model.** [`SECURITY.md`](SECURITY.md) lists each protection with its source location, the known limitations, and how to report a vulnerability privately.
@@ -126,8 +136,8 @@ The ceiling is in tokens, not dollars: tokens are known before the call, dollar 
 
 ## Limitations
 
-- Redaction misses unknown secret formats. One known gap: in an assignment such as `token=abc123;def456` only the part before `;` is hidden. An edge test records this as a known gap (`todo`). Details and other limits of the design: [`SECURITY.md`](SECURITY.md).
-- The model can be wrong and can miss things. The comment itself says "can be wrong". The check also verifies only the location, not whether the claim is true.
+- Redaction misses unknown secret formats and secrets without a recognizable name or shape. The PR title and the file names are not redacted at all. Details and other limits of the design: [`SECURITY.md`](SECURITY.md).
+- The model can be wrong and can miss things. The comment itself says "can be wrong". The check also verifies only the location, not whether the claim is true. The quote and the reference filter do not stop a manipulated model from answering "no issues found": the code cannot tell a false empty result from a true one.
 - Added lines only, and one model call. Other repository code is not read, except the optional `context-lines` (a few unchanged lines around each hunk, from the same file), no line-by-line comments (one summary comment, updated in place), no conversation and no automatic fixes.
 - A large PR is cut at the token ceiling: files that do not fit appear in the "Not reviewed" section of the comment. At most 300 files are read from the file list; the rest are marked as not reviewed.
 - The comment shows at most 10 findings, and the model call times out after 60 seconds. If the call fails, no comment is posted and the PR is not blocked (unless `fail-on-error` is `true`).
@@ -155,7 +165,7 @@ Requires Node.js 22 or newer (`engines` in `package.json`); CI runs the tests on
 npm test      # node --test "test/*.test.js"
 ```
 
-The suite has 247 tests: 246 pass and 1 is marked `todo` (a known gap, see above), with no failures. They run without a network and without keys. The source has also been broken on purpose (e.g. removing a limit, bypassing redaction, following a redirect) to check that the tests catch it.
+The CI badge at the top shows whether the suite passes on `master`. The tests run without a network and without keys. The source has also been broken on purpose (e.g. removing a limit, bypassing redaction, following a redirect) to check that the tests catch it.
 
 ## License
 
