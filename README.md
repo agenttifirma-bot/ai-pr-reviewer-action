@@ -10,6 +10,16 @@ A GitHub Action that posts one AI review comment per pull request with a hard to
 
 **Technologies:** JavaScript (ESM), Node.js 22/24, `node:test`. No runtime dependencies.
 
+## Try it in a minute
+
+No API key, no pull request, no network: clone the repository and run
+
+```bash
+npm run example
+```
+
+It sends a small example diff through the real `run()` path, with GitHub replaced by an in-memory fake and the model replaced by a **stub** (a fixed rule in [`examples/try.js`](examples/try.js)). The output is the exact comment the Action would post: one real defect (SQL built from strings) is reported, a made-up password is redacted before anything is sent, and a lock file is listed under "Not reviewed". Because the model is a stub, the output says nothing about how well a real model reviews code. Edit `EXAMPLE_FILES` in the script to try your own diff.
+
 ## Quick start
 
 Copy [`examples/review.yml`](examples/review.yml) into `.github/workflows/` in your repository and add the secret `LLM_API_KEY` (the model key):
