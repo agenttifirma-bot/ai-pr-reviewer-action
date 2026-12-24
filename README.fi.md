@@ -119,6 +119,10 @@ Katso [`injektio/README.md`](injektio/README.md) (suomeksi): 20 tapausta (OWASP 
 
 Ajoraja: kommentti varataan (ajokerta merkitään) ennen mallikutsua. Jos kirjoitus epäonnistuu (esim. `pull-requests: write` puuttuu), työ päättyy ennen mallikutsua eikä maksullista kutsua tehdä.
 
+Jos ajo epäonnistuu tämän jälkeen (mallin virhe, aikakatkaisu tai käyttökelvoton vastaus), ajokerta kuluu silti `max-runs-per-pr`-rajasta. Työn loki kertoo tämän sekä käytetyt ja jäljellä olevat ajokerrat, esimerkiksi `this failed run still counts toward max-runs-per-pr: 2 of 5 used, 3 left.` Kuivaharjoitus (`dry-run`) ei varaa mitään eikä kuluta ajokertaa.
+
+Virheet kirjataan lokiin koodina ja lyhyenä kiinteänä selityksenä, esimerkiksi `llm_http_400 (the endpoint rejected the request: check the model name and the token limits)`. Lokiin ei koskaan tulosteta vastauksen runkoa, avainta eikä `base-url`-osoitetta.
+
 Katto on tokeneissa, ei dollareissa: tokenit tiedetään ennen kutsua, dollarihinnat eivät. Hinnat annetaan vain arviota varten.
 
 ## Turvamalli
@@ -138,7 +142,7 @@ Katto on tokeneissa, ei dollareissa: tokenit tiedetään ennen kutsua, dollarihi
 - Malli voi olla väärässä ja jättää löytämättä asioita. Kommentti sanoo itse "can be wrong". Tarkistus lisäksi tarkastaa vain sijainnin, ei sitä onko väite totta. Lainaus ja viittausten suodatus eivät estä manipuloitua mallia vastaamasta "ei löydöksiä": koodi ei erota väärää tyhjää tulosta oikeasta.
 - Vain lisätyt rivit ja yksi mallikutsu. Repon muuta koodia ei lueta, paitsi valinnainen `context-lines` (muutama muuttumaton rivi jokaisen muutoslohkon ympäriltä samasta tiedostosta), ei rivikohtaisia kommentteja (yksi yhteenvetokommentti, päivitetään paikallaan), ei keskustelua eikä automaattisia korjauksia.
 - Suuri PR katkaistaan tokenkattoon: tiedostot, jotka eivät mahdu, näkyvät kommentin kohdassa "Not reviewed". Tiedostolistasta luetaan enintään 300 tiedostoa; loput merkitään tarkistamatta jääneiksi.
-- Kommentissa näytetään enintään 10 löydöstä, ja mallikutsun aikakatkaisu on 60 sekuntia. Jos kutsu epäonnistuu, kommenttia ei julkaista, eikä PR:ää estetä (paitsi jos `fail-on-error` on `true`).
+- Kommentissa näytetään enintään 10 löydöstä, mallikutsun aikakatkaisu on 60 sekuntia, ja yli 200 000 tavun vastaus katkaistaan jo lukiessa (sitä ei pidetä kokonaan muistissa). Jos kutsu epäonnistuu, kommenttia ei julkaista, eikä PR:ää estetä (paitsi jos `fail-on-error` on `true`).
 - Ilman `api-key`:tä (fork-PR) ei lähetetä mitään mihinkään.
 - GitHubin ajurit eivät näe yksityisverkon (esim. Tailscale) osoitteita. Käytä julkista https-osoitetta.
 - Tekijän testit käyttävät väärennettyä GitHubia ja mallia sekä paikallista HTTP-palvelinta. Oikea mallikokeilu on tehty (katso CHANGELOG): pieni kehote vaikuttaa paljon, ja malli jättää silti osan virheistä löytämättä.

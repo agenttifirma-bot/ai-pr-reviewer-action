@@ -3,7 +3,7 @@ import { pathToFileURL } from "node:url";
 import { contextExtraTokens, cost, select } from "./budget.js";
 import { addedLines, numberedPatch, numberedPatchWithContext, skipReason } from "./diff.js";
 import { client, GitHubError } from "./github.js";
-import { DEFAULTS, HARD_CAPS, MAX_CONTEXT_FILES, MAX_CONTEXT_LINE_CHARS, MAX_CONTEXT_LINES } from "./limits.js";
+import { DEFAULTS, HARD_CAPS, MAX_CONTEXT_FILES, MAX_CONTEXT_LINE_CHARS, MAX_CONTEXT_LINES, MAX_RESPONSE_BYTES, TIMEOUT_MS } from "./limits.js";
 import { chat, checkBaseUrl, LLMError } from "./llm.js";
 import { buildUserMessage, CONTEXT_NOTE, sentName, sentText, SYSTEM_PROMPT } from "./prompt.js";
 import { redact } from "./redact.js";
@@ -158,23 +158,59 @@ export async function run({ env = process.env, fetchImpl = fetch, log = console 
     }
   }
 
-  const reply = await chat({
-    baseUrl, apiKey, model, fetchImpl,
-    system: withContext > 0 ? `${SYSTEM_PROMPT}\n${CONTEXT_NOTE}` : SYSTEM_PROMPT,
-    user: buildUserMessage(String(event.pull_request.title ?? ""), toSend),
-    maxOutputTokens,
-  });
-  const review = validate(extractJson(reply.content), allowed);
-  const usage = reply.usage;
-  const costUsd = cost(usage?.input ?? usedTokens, usage?.output ?? maxOutputTokens, priceInput(env, "price-in"), priceInput(env, "price-out"));
-  const body = render({ review, sha, runs, skipped, redacted, usage, costUsd, model, reviewedFiles: toSend.length });
-  if (dryRun) {
-    log.log(body);
-    return { outcome: "dry_run", body, review };
+  // From here on the run is counted. A failure keeps that count, so main() can say how many runs are left.
+  try {
+    const reply = await chat({
+      baseUrl, apiKey, model, fetchImpl,
+      system: withContext > 0 ? `${SYSTEM_PROMPT}\n${CONTEXT_NOTE}` : SYSTEM_PROMPT,
+      user: buildUserMessage(String(event.pull_request.title ?? ""), toSend),
+      maxOutputTokens,
+    });
+    const review = validate(extractJson(reply.content), allowed);
+    const usage = reply.usage;
+    const costUsd = cost(usage?.input ?? usedTokens, usage?.output ?? maxOutputTokens, priceInput(env, "price-in"), priceInput(env, "price-out"));
+    const body = render({ review, sha, runs, skipped, redacted, usage, costUsd, model, reviewedFiles: toSend.length });
+    if (dryRun) {
+      log.log(body);
+      return { outcome: "dry_run", body, review };
+    }
+    if (commentId !== undefined) await gh.update(owner, repo, commentId, body);
+    else await gh.create(owner, repo, number, body);
+    return { outcome: "reviewed", review, findings: review.findings.length };
+  } catch (e) {
+    if (!dryRun && e && typeof e === "object") e.runCount = { used: runs, max: maxRuns };
+    throw e;
   }
-  if (commentId !== undefined) await gh.update(owner, repo, commentId, body);
-  else await gh.create(owner, repo, number, body);
-  return { outcome: "reviewed", review, findings: review.findings.length };
+}
+
+// Fixed, short explanations for known error codes. They never contain the reply body, the key or the base-url.
+const HINTS = {
+  llm_http_400: "the endpoint rejected the request: check the model name and the token limits",
+  llm_http_401: "the endpoint did not accept the key: check the api-key secret",
+  llm_http_403: "the key has no access to this model or endpoint",
+  llm_http_404: "not found: check base-url (it should end before /chat/completions) and the model name",
+  llm_http_408: "the endpoint timed out: retry later",
+  llm_http_413: "the request was too large for the endpoint: lower max-input-tokens",
+  llm_http_429: "rate limit or quota reached at the provider: retry later or check the account",
+  llm_timeout: `no reply within ${TIMEOUT_MS / 1000} seconds`,
+  llm_network: "network error or a redirect (redirects are refused)",
+  llm_response_too_large: `the reply was larger than ${MAX_RESPONSE_BYTES} bytes and was not read further`,
+  llm_bad_json: "the endpoint did not return JSON: check base-url",
+  llm_empty_reply: "the model returned no text",
+  model_reply_no_json: "the model did not answer in the requested JSON format",
+  model_reply_bad_json: "the model did not answer in the requested JSON format",
+  github_http_401: "the GitHub token was not accepted",
+  github_http_403: "the GitHub token lacks a permission (pull-requests: write is needed to comment)",
+  github_http_404: "pull request or repository not found with this token",
+};
+
+/** Short fixed explanation for an error code, or "" when there is none. */
+export function errorHint(code) {
+  if (typeof code !== "string") return "";
+  if (HINTS[code]) return HINTS[code];
+  if (/^llm_http_5\d\d$/.test(code)) return "the model provider had a server error: retry later";
+  if (/^github_http_5\d\d$/.test(code)) return "GitHub had a server error: retry later";
+  return "";
 }
 
 export async function main(env = process.env) {
@@ -189,7 +225,14 @@ export async function main(env = process.env) {
       return 1;
     }
     const known = e instanceof LLMError || e instanceof GitHubError || e instanceof ValidationError;
-    console.log(`::warning::ai-pr-reviewer: ${known ? code : "unexpected_error"}; no review posted`);
+    const shown = known ? code : "unexpected_error";
+    const hint = errorHint(shown);
+    console.log(`::warning::ai-pr-reviewer: ${shown}${hint ? ` (${hint})` : ""}; no review posted`);
+    const rc = e?.runCount;
+    if (rc && Number.isInteger(rc.used) && Number.isInteger(rc.max)) {
+      const left = Math.max(rc.max - rc.used, 0);
+      console.log(`::notice::ai-pr-reviewer: this failed run still counts toward max-runs-per-pr: ${rc.used} of ${rc.max} used, ${left} left.`);
+    }
     return input(env, "fail-on-error") === "true" ? 1 : 0;
   }
 }
