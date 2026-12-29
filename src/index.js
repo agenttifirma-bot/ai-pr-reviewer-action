@@ -5,8 +5,8 @@ import { addedLines, numberedPatch, numberedPatchWithContext, skipReason } from 
 import { client, GitHubError } from "./github.js";
 import { DEFAULTS, HARD_CAPS, MAX_CONTEXT_FILES, MAX_CONTEXT_LINE_CHARS, MAX_CONTEXT_LINES, MAX_RESPONSE_BYTES, TIMEOUT_MS } from "./limits.js";
 import { chat, checkBaseUrl, LLMError } from "./llm.js";
-import { buildUserMessage, CONTEXT_NOTE, sentName, sentText, SYSTEM_PROMPT } from "./prompt.js";
-import { redact } from "./redact.js";
+import { buildUserMessage, CONTEXT_NOTE, sentName, SYSTEM_PROMPT } from "./prompt.js";
+import { redactToSent } from "./redact.js";
 import { marker, parseMarker, render } from "./render.js";
 import { extractJson, validate, ValidationError } from "./validate.js";
 
@@ -92,13 +92,9 @@ export async function run({ env = process.env, fetchImpl = fetch, log = console 
     candidates.push({ filename: f.filename, patch: f.patch });
   }
   if (truncated) skipped.push({ filename: "(files beyond the first 300)", reason: "GitHub API list limit" });
-  // The budget is counted on the text that is really sent: redacted first, then normalized exactly as
-  // buildUserMessage() does. Counting the raw patch would let NFKC expansion push the request past the ceiling.
-  const toSent = (numbered) => {
-    const r = redact(numbered);
-    return { sent: sentText(r.text), redactions: r.count };
-  };
-  const prepared = candidates.map((c) => ({ filename: c.filename, label: sentName(c.filename), ...toSent(numberedPatch(c.patch)), added: addedLines(c.patch) }));
+  // The budget is counted on the text that is really sent: redacted and normalized exactly as
+  // buildUserMessage() does (see redactToSent). Counting the raw patch would let NFKC expansion push the request past the ceiling.
+  const prepared = candidates.map((c) => ({ filename: c.filename, label: sentName(c.filename), ...redactToSent(numberedPatch(c.patch)), added: addedLines(c.patch) }));
   const picked = select(prepared.map((p) => ({ filename: p.filename, label: p.label, text: p.sent })), maxInputTokens);
   skipped.push(...picked.skipped);
   if (picked.kept.length === 0) {
@@ -126,7 +122,7 @@ export async function run({ env = process.env, fetchImpl = fetch, log = console 
       }
       const numbered = numberedPatchWithContext(candidates.find((c) => c.filename === p.filename).patch, text, contextLines, MAX_CONTEXT_LINE_CHARS);
       if (numbered === null) { fail("context_mismatch"); continue; }
-      const withCtx = toSent(numbered);
+      const withCtx = redactToSent(numbered);
       const extra = contextExtraTokens(p.label, p.sent.length, withCtx.sent.length, withContext === 0 ? CONTEXT_NOTE.length + 1 : 0);
       if (usedTokens + extra > maxInputTokens) { fail("context_over_budget"); continue; }
       usedTokens += extra;
