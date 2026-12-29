@@ -1,3 +1,5 @@
+import { normalize, sentText } from "./prompt.js";
+
 // Remove secret-looking strings from diff text BEFORE it leaves the runner. Best effort, not a guarantee:
 // regexes miss formats. It is a second line of defence; the first is that the Action never checks out PR code.
 const RULES = [
@@ -31,7 +33,9 @@ function looksLikeBasicCredentials(b64) {
 // otherwise VALUE, sticky), so a non-secret
 // name never swallows a later secret assignment (`user=bob&token=abcdef123`). Putting the keyword inside one
 // regex between two [A-Za-z0-9_]* runs backtracks quadratically on long key-like words.
-const PREFIX = /\b([A-Za-z0-9_]+)(["']?)(\s*[:=]\s*)(["']?)/g;
+// An opening quote may have a string prefix (`b"`, `rb'`, `F"`). Both quotes may be escaped with backslashes, as in
+// JSON inside a string (`{\"password\": \"...\"}`). Both additions are bounded.
+const PREFIX = /\b([A-Za-z0-9_]+)(?:(\\{0,7})["'])?\s*[:=]\s*(?:([bBrRfFuU]{1,2}(?=["']))?(\\{0,7})(["']))?/g;
 // A `;` belongs to the value when another value character follows it, unless an assignment starts inside the
 // text after it. PREFIX finds a name at any word boundary, so the lookahead does the same: from the `;` it skips
 // up to the next terminator (whitespace, quote, `,`, `;`, `=` or `:`), then needs a name character, an optional
@@ -45,13 +49,28 @@ const SECRET_WORD = /key|token|secret|password|passwd|pwd/i;
 const ALREADY_HIDDEN = /^(?:(?:Bearer|Basic)\s+)?\[REDACTED[^\]]*\]$/i;
 const MIN_VALUE = 6; // the same minimum length as in VALUE
 
-// End of a quoted value: the next `q` on the same line that is not escaped with a backslash. Without one, the rest
-// of the line is the value. A plain loop, because a regex would need a backtracking stack as long as the line.
-function quotedEnd(input, start, q) {
+// End of a quoted value on the same line, or the end of the line when the quote is not closed. `depth` is the number
+// of backslashes in front of the opening quote. At that depth an escaped backslash is 2 * (depth + 1) characters, so
+// the rest of the division tells whether a quote ends the value (at most `depth`) or belongs to it (more).
+// A plain loop, because a regex would need a backtracking stack as long as the line.
+function quotedEnd(input, start, q, depth) {
+  let run = 0; // backslashes just before position i
   let i = start;
   for (; i < input.length; i += 1) {
     const c = input[i];
-    if (c === q || c === "\n" || c === "\r") break;
+    if (c === "\n" || c === "\r") break;
+    if (c === q && run % (2 * depth + 2) <= depth) return i - (run % (2 * depth + 2));
+    run = c === "\\" ? run + 1 : 0;
+  }
+  return i;
+}
+
+// The same for a value in triple quotes. Only its first line is hidden when it goes on to the next line.
+function tripleEnd(input, start, q) {
+  let i = start;
+  for (; i < input.length; i += 1) {
+    const c = input[i];
+    if (c === "\n" || c === "\r" || (c === q && input[i + 1] === q && input[i + 2] === q)) break;
     if (c === "\\" && i + 1 < input.length && input[i + 1] !== "\n" && input[i + 1] !== "\r") i += 1;
   }
   return i;
@@ -78,9 +97,10 @@ const AFTER_STRING = /[\s,;)\]}+.]/;
 
 // After a hidden quoted value the search goes on from the start of that value, so a quote that was read wrongly
 // cannot make it skip a later assignment. After an unquoted value it goes on from the end, unless its name
-// began inside a hidden value.
-// Linear: a name inside a hidden value is skipped without reading, and an opening quote always ends the search
-// of an earlier one of the same kind, so at most one search per quote character runs to the end of a line.
+// began inside a hidden value or the match has escaped quotes or a string prefix.
+// A quoted value that begins inside a hidden value but ends after it makes the hidden part longer.
+// Linear: an opening quote always ends the search of an earlier one of the same kind (character, depth, triple or
+// not), so every character is read at most once per kind, and the number of kinds is fixed.
 function redactAssignments(input, onHit) {
   let out = "";
   let last = 0;
@@ -88,20 +108,28 @@ function redactAssignments(input, onHit) {
   PREFIX.lastIndex = 0;
   let m;
   while ((m = PREFIX.exec(input)) !== null) {
-    const [prefix, name, , , q] = m;
-    const start = m.index + prefix.length;
-    if (start < last || !SECRET_WORD.test(name)) continue;
+    const [prefix, name, nameEscapes, letters, escapes = "", q = ""] = m;
+    let start = m.index + prefix.length;
+    if (!SECRET_WORD.test(name)) continue;
     let end;
-    if (q && !(openQuoteAt(start - 1) === q && AFTER_STRING.test(input[start] ?? ""))) {
-      end = quotedEnd(input, start, q);
+    if (q && (escapes || !(openQuoteAt(start - 1) === q && AFTER_STRING.test(input[start] ?? "")))) {
+      if (!escapes && input[start] === q && input[start + 1] === q) {
+        start += 2;
+        end = tripleEnd(input, start, q);
+      } else end = quotedEnd(input, start, q, escapes.length);
       if (end - start < MIN_VALUE || ALREADY_HIDDEN.test(input.slice(start, end))) continue;
+      if (start < last) {
+        last = Math.max(last, end);
+        continue;
+      }
     } else {
+      if (start < last) continue;
       VALUE.lastIndex = start;
       const v = VALUE.exec(input);
       if (!v || v[0].startsWith("[REDACTED")) continue;
       end = start + v[0].length;
       if (q && input[end] !== q) continue;
-      if (m.index >= last) PREFIX.lastIndex = end + q.length;
+      if (m.index >= last && !nameEscapes && !letters) PREFIX.lastIndex = end + q.length;
     }
     onHit();
     out += `${input.slice(last, start)}[REDACTED]`;
@@ -129,4 +157,25 @@ export function redact(text) {
     count += 1;
   });
   return { text: out, count };
+}
+
+// What is left of a secret when an invisible or a compatibility character (fullwidth letters etc.) ended the match in
+// the raw text: such a character right after a label, and the rest of that word.
+const TAIL = /(\[REDACTED(?: [a-z ]{1,20})?\])([[\S\ufeff]--["',;]]+)/gv;
+const joinsWord = (c) => c > "\x7f" && /^[\w.~+/=-]*$/.test(normalize(c));
+
+/**
+ * Redacts a file body and returns the exact text to send. sentText() removes invisible characters and applies NFKC,
+ * so a secret can be broken in the raw text and whole in the sent text. The raw text is redacted first, because
+ * normalization can also hide a secret from the rules (it can join a word to a key or add a space to a value).
+ * When normalization changed something, the result is redacted again.
+ * @returns {{sent: string, redactions: number}}
+ */
+export function redactToSent(text) {
+  const raw = redact(text);
+  const whole = raw.text.replace(TAIL, (all, label, tail) => (joinsWord(String.fromCodePoint(tail.codePointAt(0))) ? label : all));
+  const normalized = sentText(whole);
+  if (normalized === raw.text) return { sent: normalized, redactions: raw.count };
+  const again = redact(normalized);
+  return { sent: sentText(again.text), redactions: raw.count + again.count };
 }
