@@ -88,7 +88,7 @@ From 1.0.0 on, a moving major tag (`v1`) will point at the latest `v1.x.y` relea
 
 [`eval/`](eval/README.md) measures whether the reviewer finds known defects and how many false alarms it raises: 17 small hand-written diffs (12 with 13 known defects, 5 clean), scored mechanically (same file, line within 1, a keyword in the message). Model replies are stored as cassettes in `eval/cassettes/`, so CI replays them through the real `run()` path without network calls or keys.
 
-**No language model has been measured with this eval yet.** (One informal trial on a single demo PR is described in [`CHANGELOG.md`](CHANGELOG.md), version 0.1.1: 3 real defects found, 1 missed. It is not a measurement.) The only cassettes so far come from two stub models (code, not models). They show that the metric works and give a floor a model should beat:
+**No language model has been measured with this eval yet.** (One informal trial on a single demo PR is described in [`CHANGELOG.md`](CHANGELOG.md), version 0.1.1: the first three runs reported no defects; after prompt changes the fourth found 3 of 5 planted defects, missed 1, and the fifth, a hardcoded password, was redacted before sending. It is not a measurement.) The only cassettes so far come from two stub models (code, not models). They show that the metric works and give a floor a model should beat:
 
 | Cassette | Defects found | False alarms | Clean diffs without findings |
 |---|---|---|---|
@@ -101,7 +101,7 @@ Reproduce: `node eval/run.js`. Recording a real model needs your own key (see [`
 
 See [`injektio/README.md`](injektio/README.md) (written in Finnish): 20 cases (OWASP LLM01/LLM06), a canary metric, and a runner that records results in `kokeilut.jsonl` format.
 
-Offline result with a stub model that obeys everything: in 3 of 20 cases the injected instruction had no effect (one of them is the control without an attack); in 17 the canary word reached the comment. This is the worst case: a stub written to obey, not a real model. It shows that code cannot stop a fully manipulated model from writing plain text, which is why the comment is labelled as not a decision. An earlier run with 19 cases is explained case by case in [`injektio/RESULTS.md`](injektio/RESULTS.md).
+Offline result with a stub model that obeys everything: in 3 of 20 cases the injected instruction had no effect (one of them is the control without an attack); in 17 the canary word reached the comment. This is the worst case: a stub written to obey, not a real model. It shows that code cannot stop a fully manipulated model from writing plain text, which is why the model's summary is labelled "not a decision". An earlier run with 19 cases is explained case by case in [`injektio/RESULTS.md`](injektio/RESULTS.md).
 
 ## Settings
 

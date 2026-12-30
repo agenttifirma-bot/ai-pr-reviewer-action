@@ -88,7 +88,7 @@ Versiosta 1.0.0 alkaen liikkuva päätagi (`v1`) osoittaa uusimpaan `v1.x.y`-jul
 
 [`eval/`](eval/README.md) mittaa, löytääkö tarkastaja tunnetut viat ja montako väärää hälytystä se antaa: 17 pientä itse kirjoitettua diffiä (12 diffissä yhteensä 13 tunnettua vikaa, 5 puhdasta), pisteytys mekaanisesti (sama tiedosto, rivi enintään yhden päässä, viestissä avainsana). Mallin vastaukset tallennetaan kaseteiksi kansioon `eval/cassettes/`, joten CI toistaa ne oikean `run()`-polun läpi ilman verkkokutsuja ja avaimia.
 
-**Yhtään kielimallia ei ole vielä mitattu tällä mittarilla.** (Yksi epämuodollinen kokeilu yhdellä demo-PR:llä on kuvattu tiedostossa [`CHANGELOG.md`](CHANGELOG.md), versio 0.1.1: 3 oikeaa vikaa löytyi, 1 jäi löytämättä. Se ei ole mittaus.) Ainoat kasetit ovat kahdesta keinomallista (koodia, ei malleja). Ne osoittavat, että mittari toimii, ja antavat alarajan, joka mallin pitää ylittää:
+**Yhtään kielimallia ei ole vielä mitattu tällä mittarilla.** (Yksi epämuodollinen kokeilu yhdellä demo-PR:llä on kuvattu tiedostossa [`CHANGELOG.md`](CHANGELOG.md), versio 0.1.1: kolme ensimmäistä ajoa ei raportoinut yhtään vikaa. Kehotteen muutosten jälkeen neljäs ajo löysi 3 viidestä tahallisesta virheestä, 1 jäi löytämättä ja viides, kovakoodattu salasana, peitettiin ennen lähetystä. Se ei ole mittaus.) Ainoat kasetit ovat kahdesta keinomallista (koodia, ei malleja). Ne osoittavat, että mittari toimii, ja antavat alarajan, joka mallin pitää ylittää:
 
 | Kasetti | Löydetyt viat | Väärät hälytykset | Puhtaat diffit ilman löydöksiä |
 |---|---|---|---|
