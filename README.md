@@ -70,12 +70,12 @@ flowchart TD
   H --> I["Check every finding against the added lines, then update the comment"]
 ```
 
-The run is reserved before the paid call, so a missing write permission cannot cost money. The model only proposes: code decides what is sent, how much, and which findings are shown.
+The run is reserved before the paid call, so a missing write permission cannot cost money. If no file is left to review, the Action stops before that step. With `dry-run` nothing is reserved or posted: the comment goes to the job log. The model only proposes: code decides what is sent, how much, and which findings are shown.
 
 | File | Responsibility |
 | --- | --- |
 | [`src/index.js`](src/index.js) | Runs the steps above in order; turns errors into short log codes |
-| [`src/github.js`](src/github.js) | GitHub API client: list files, read and write the one comment |
+| [`src/github.js`](src/github.js) | GitHub API client: list files, read and write the one comment, read file text for `context-lines` |
 | [`src/diff.js`](src/diff.js) | Added-line numbers, skipped file types, optional context lines |
 | [`src/redact.js`](src/redact.js) | Removes secret-like strings before anything is sent |
 | [`src/prompt.js`](src/prompt.js) | System prompt and the `<data>` block for untrusted text |

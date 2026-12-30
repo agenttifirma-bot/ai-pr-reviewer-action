@@ -70,12 +70,12 @@ flowchart TD
   H --> I["Tarkista jokainen löydös lisättyjä rivejä vasten ja päivitä kommentti"]
 ```
 
-Ajokerta varataan ennen maksullista kutsua, joten puuttuva kirjoitusoikeus ei voi maksaa mitään. Malli vain ehdottaa: koodi päättää, mitä lähetetään, kuinka paljon ja mitkä löydökset näytetään.
+Ajokerta varataan ennen maksullista kutsua, joten puuttuva kirjoitusoikeus ei voi maksaa mitään. Jos tarkistettavaa tiedostoa ei jää, Action lopettaa ennen tätä vaihetta. `dry-run`-ajossa mitään ei varata eikä julkaista, vaan kommentti tulostuu työn lokiin. Malli vain ehdottaa: koodi päättää, mitä lähetetään, kuinka paljon ja mitkä löydökset näytetään.
 
 | Tiedosto | Vastuu |
 | --- | --- |
 | [`src/index.js`](src/index.js) | Ajaa yllä olevat vaiheet järjestyksessä ja muuttaa virheet lyhyiksi lokikoodeiksi |
-| [`src/github.js`](src/github.js) | GitHub-rajapinnan asiakas: tiedostolista sekä yhden kommentin luku ja kirjoitus |
+| [`src/github.js`](src/github.js) | GitHub-rajapinnan asiakas: tiedostolista sekä yhden kommentin luku ja kirjoitus, tiedoston sisältö `context-lines`-asetukselle |
 | [`src/diff.js`](src/diff.js) | Lisättyjen rivien numerot, ohitettavat tiedostotyypit, valinnaiset kontekstirivit |
 | [`src/redact.js`](src/redact.js) | Poistaa salaisuuden näköiset merkkijonot ennen lähetystä |
 | [`src/prompt.js`](src/prompt.js) | Järjestelmäkehote ja `<data>`-lohko epäluotettavalle tekstille |
