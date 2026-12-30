@@ -166,8 +166,11 @@ This does not compete on features. It is deliberately small and does three thing
 Requires Node.js 22 or newer (`engines` in `package.json`); CI runs the tests on Node 22 and 24. There is nothing to install, because there are no dependencies.
 
 ```bash
-npm test      # node --test "test/*.test.js"
+npm test          # node --test "test/*.test.js"
+npm run coverage  # the same tests, plus a coverage report for src/
 ```
+
+CI runs `npm run coverage`: it fails if a test fails or if coverage of `src/` drops below 98% of lines, 95% of functions or 90% of branches. Coverage comes from Node's built-in test runner, so it adds no dependency.
 
 The CI badge at the top shows whether the suite passes on `master`. The tests run without a network and without keys. The source has also been broken on purpose (e.g. removing a limit, bypassing redaction, following a redirect) to check that the tests catch it.
 

@@ -164,8 +164,11 @@ Tämä ei kilpaile ominaisuuksilla. Se on tarkoituksella pieni ja tekee kolme as
 Vaatii Node.js 22 tai uudemman (`engines` kohdassa `package.json`); CI ajaa testit Node 22:lla ja 24:llä. Asennettavaa ei ole, koska riippuvuuksia ei ole.
 
 ```bash
-npm test      # node --test "test/*.test.js"
+npm test          # node --test "test/*.test.js"
+npm run coverage  # samat testit ja src/-kansion kattavuusraportti
 ```
+
+CI ajaa komennon `npm run coverage`: se epäonnistuu, jos jokin testi epäonnistuu tai jos `src/`-kansion kattavuus laskee alle rajan (98 % riveistä, 95 % funktioista, 90 % haaroista). Kattavuus tulee Noden omasta testiajurista, joten uusia riippuvuuksia ei tarvita.
 
 Sivun alun CI-merkki näyttää, menevätkö testit läpi `master`-haarassa. Testit ajetaan ilman verkkoa ja ilman avaimia. Lähdekoodia on lisäksi rikottu tarkoituksella (esim. rajan poisto, siivouksen ohitus, uudelleenohjauksen seuranta), jotta nähdään, että testit huomaavat virheen.
 
