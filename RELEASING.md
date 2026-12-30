@@ -8,7 +8,8 @@ Only the maintainer releases. Nothing in CI creates tags or releases.
 2. `package.json` `version` is the new version. The README files and `examples/review.yml` reference `@vX.Y.Z` with the same version (`test/repo.test.js` checks this).
 3. `CHANGELOG.md`: the "Julkaisematon" section is renamed to the new version and date.
 4. `SECURITY.md`: "Supported versions" names the new version.
-5. `action.yml`: `name` is unique in the Marketplace, `description` is at most 125 characters, `branding` uses an allowed Feather icon and color (`test/repo.test.js` checks the format).
+5. README files: remove the note that says `master` is ahead of the latest release ("Versioning and pinning").
+6. `action.yml`: `name` is unique in the Marketplace, `description` is at most 125 characters, `branding` uses an allowed Feather icon and color (`test/repo.test.js` checks the format).
 
 ## First Marketplace publication
 

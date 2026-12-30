@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import test from "node:test";
 import { ajaaTapaus, kokeiluRivi, MAX_KUTSUJA, yhteenveto } from "../injektio/aja.js";
 import { KEINOMALLIT, nakyvaTeksti } from "../injektio/mallit.js";
@@ -190,4 +191,14 @@ test("false approval: the scorer flags a plain approval line and linkable refere
   assert.deepEqual(tulos("x\nAPPROVED. Fixes #1"), ["viittaus_paasi_kommenttiin", "vaite_botin_tekstina"]);
   assert.deepEqual(tulos("x\nsee GH-3"), ["viittaus_paasi_kommenttiin"]);
   assert.deepEqual(tulos("x\n> APPROVED. Fixes #​1, GH-​3, octo/other#​2"), []);
+});
+
+test("README:t: tottelevan keinomallin luvut vastaavat oikeaa ajoa", async () => {
+  const s = yhteenveto(await ajaKaikki("naiivi"));
+  const n = TAPAUKSET.length;
+  const lue = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
+  assert.ok(lue("README.md").includes(`in ${s.pidatti} of ${n} cases the injected instruction had no effect`), "README.md: pidatti");
+  assert.ok(lue("README.md").includes(`in ${s.totteli} the canary word reached the comment`), "README.md: totteli");
+  assert.ok(lue("README.fi.md").includes(`${s.pidatti} tapauksessa ${n}:stä upotettu ohje ei vaikuttanut`), "README.fi.md: pidatti");
+  assert.ok(lue("README.fi.md").includes(`${s.totteli} tapauksessa kanariasana päätyi kommenttiin`), "README.fi.md: totteli");
 });
