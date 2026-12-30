@@ -52,3 +52,11 @@ test("README 'In short' says the PR title and file names are sent unredacted", (
     assert.match(read("README.fi.md"), /\*\*Lyhyesti:\*\*[^\n]*otsikko ja tiedostonimet lähtevät, eikä niitä siivota/);
   }
 });
+
+test("README module tables list exactly the files in src/", () => {
+  const files = fs.readdirSync(new URL("src/", root)).map((f) => `src/${f}`).sort();
+  for (const p of readmes) {
+    const listed = [...read(p).matchAll(/^\| \[`(src\/[\w.-]+)`\]\(\1\) \|/gm)].map((m) => m[1]).sort();
+    assert.deepEqual(listed, files, p);
+  }
+});

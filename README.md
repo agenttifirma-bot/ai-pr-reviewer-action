@@ -55,6 +55,36 @@ The example file also prevents overlapping runs (`concurrency`), skips draft PRs
 
 Security policy and threat model: see [`SECURITY.md`](SECURITY.md).
 
+## How it works
+
+```mermaid
+flowchart TD
+  A["pull_request event"] --> B{"Key set, commit not yet reviewed, runs left?"}
+  B -- "no" --> X["Stop: no model call"]
+  B -- "yes" --> C["Read the changed files from the GitHub API"]
+  C --> D["Skip secret, lock and binary files"]
+  D --> E["Redact secrets, normalize the text"]
+  E --> F["Pick files that fit the token ceiling"]
+  F --> G["Reserve the run: write the PR comment"]
+  G --> H["One model call, no tools"]
+  H --> I["Check every finding against the added lines, then update the comment"]
+```
+
+The run is reserved before the paid call, so a missing write permission cannot cost money. The model only proposes: code decides what is sent, how much, and which findings are shown.
+
+| File | Responsibility |
+| --- | --- |
+| [`src/index.js`](src/index.js) | Runs the steps above in order; turns errors into short log codes |
+| [`src/github.js`](src/github.js) | GitHub API client: list files, read and write the one comment |
+| [`src/diff.js`](src/diff.js) | Added-line numbers, skipped file types, optional context lines |
+| [`src/redact.js`](src/redact.js) | Removes secret-like strings before anything is sent |
+| [`src/prompt.js`](src/prompt.js) | System prompt and the `<data>` block for untrusted text |
+| [`src/budget.js`](src/budget.js) | Token estimate and file selection |
+| [`src/limits.js`](src/limits.js) | Token, run, size and time limits in one place |
+| [`src/llm.js`](src/llm.js) | The single model call: https only, no redirects, timeout, size cap |
+| [`src/validate.js`](src/validate.js) | Parses the reply, drops findings outside the added lines, sanitizes text |
+| [`src/render.js`](src/render.js) | Builds the comment and its hidden run marker |
+
 ## Permissions
 
 The workflow that uses the Action needs exactly these permissions:
