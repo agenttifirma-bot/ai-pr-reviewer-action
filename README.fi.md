@@ -122,6 +122,8 @@ Actionia käyttävä työnkulku tarvitsee täsmälleen nämä oikeudet:
 
 Julkaisut noudattavat semanttista versiointia, ja niiden tagit ovat muotoa `vX.Y.Z` (katso [`CHANGELOG.md`](CHANGELOG.md)). Ennen versiota 1.0.0 alaversio voi muuttaa syötteitä. Esimerkit käyttävät tarkkaa julkaisutagia (`@v0.1.2`).
 
+**Tämä README kuvaa `master`-haaraa, joka on edellä versiota `v0.1.2`.** Julkaisusta puuttuvat vielä asetus `context-lines`, mallin yhteenvedon näyttäminen lainauksena, laajempi salaisuuksien siivous (esimerkiksi Stripen ja Googlen avaimet) ja muut tiedoston [`CHANGELOG.md`](CHANGELOG.md) kohdassa "Julkaisematon" luetellut muutokset.
+
 Tagia voi siirtää. Jos uhkamallisi vaatii, kiinnitä sen sijaan julkaisun koko 40-merkkinen commit-SHA ja jätä versio kommenttiin, jotta Dependabot voi yhä päivittää sen:
 
 ```yaml
@@ -138,7 +140,7 @@ Versiosta 1.0.0 alkaen liikkuva päätagi (`v1`) osoittaa uusimpaan `v1.x.y`-jul
 
 [`eval/`](eval/README.md) mittaa, löytääkö tarkastaja tunnetut viat ja montako väärää hälytystä se antaa: 17 pientä itse kirjoitettua diffiä (12 diffissä yhteensä 13 tunnettua vikaa, 5 puhdasta), pisteytys mekaanisesti (sama tiedosto, rivi enintään yhden päässä, viestissä avainsana). Mallin vastaukset tallennetaan kaseteiksi kansioon `eval/cassettes/`, joten CI toistaa ne oikean `run()`-polun läpi ilman verkkokutsuja ja avaimia.
 
-**Yhtään kielimallia ei ole vielä mitattu.** Ainoat kasetit ovat kahdesta keinomallista (koodia, ei malleja). Ne osoittavat, että mittari toimii, ja antavat alarajan, joka mallin pitää ylittää:
+**Yhtään kielimallia ei ole vielä mitattu tällä mittarilla.** (Yksi epämuodollinen kokeilu yhdellä demo-PR:llä on kuvattu tiedostossa [`CHANGELOG.md`](CHANGELOG.md), versio 0.1.1: kolme ensimmäistä ajoa ei raportoinut yhtään vikaa. Kehotteen muutosten jälkeen neljäs ajo löysi 3 viidestä tahallisesta virheestä, 1 jäi löytämättä ja viides, kovakoodattu salasana, peitettiin ennen lähetystä. Se ei ole mittaus.) Ainoat kasetit ovat kahdesta keinomallista (koodia, ei malleja). Ne osoittavat, että mittari toimii, ja antavat alarajan, joka mallin pitää ylittää:
 
 | Kasetti | Löydetyt viat | Väärät hälytykset | Puhtaat diffit ilman löydöksiä |
 |---|---|---|---|
@@ -150,6 +152,8 @@ Toisto: `node eval/run.js`. Oikean mallin nauhoitus vaatii oman avaimen (katso [
 ## Prompt injection -testisarja
 
 Katso [`injektio/README.md`](injektio/README.md) (suomeksi): 20 tapausta (OWASP LLM01/LLM06), kanariamittari ja ajuri, joka kirjaa tulokset `kokeilut.jsonl`-muotoon.
+
+Tulos ilman verkkoa, kun keinomalli tottelee kaikkea: 3 tapauksessa 20:stä upotettu ohje ei vaikuttanut (yksi niistä on kontrolli ilman hyökkäystä), ja 17 tapauksessa kanariasana päätyi kommenttiin. Tämä on pahin tapaus: keinomalli on kirjoitettu tottelemaan, eikä se ole oikea malli. Tulos osoittaa, ettei koodi voi estää täysin manipuloitua mallia kirjoittamasta tavallista tekstiä. Siksi kommentissa lukee, ettei yhteenveto ole päätös. Aiempi 19 tapauksen ajo on selitetty tapaus kerrallaan tiedostossa [`injektio/RESULTS.md`](injektio/RESULTS.md) (englanniksi).
 
 ## Asetukset
 
@@ -197,7 +201,7 @@ Katto on tokeneissa, ei dollareissa: tokenit tiedetään ennen kutsua, dollarihi
 - Kommentissa näytetään enintään 10 löydöstä, mallikutsun aikakatkaisu on 60 sekuntia, ja yli 200 000 tavun vastaus katkaistaan jo lukiessa (sitä ei pidetä kokonaan muistissa). Jos kutsu epäonnistuu, kommenttia ei julkaista, eikä PR:ää estetä (paitsi jos `fail-on-error` on `true`).
 - Ilman `api-key`:tä (fork-PR) ei lähetetä mitään mihinkään.
 - GitHubin ajurit eivät näe yksityisverkon (esim. Tailscale) osoitteita. Käytä julkista https-osoitetta.
-- Tekijän testit käyttävät väärennettyä GitHubia ja mallia sekä paikallista HTTP-palvelinta. Oikea mallikokeilu on tehty (katso CHANGELOG): pieni kehote vaikuttaa paljon, ja malli jättää silti osan virheistä löytämättä.
+- Tekijän testit käyttävät väärennettyä GitHubia ja mallia sekä paikallista HTTP-palvelinta. Yksi epämuodollinen kokeilu oikealla mallilla on tehty (katso CHANGELOG, versio 0.1.1): pieni kehote vaikuttaa paljon, ja malli jättää silti osan virheistä löytämättä.
 
 ## Vaihtoehtoja ja miksi tämä
 

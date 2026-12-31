@@ -122,6 +122,8 @@ Do not grant more (for example `write-all`). Use the `pull_request` event: the A
 
 Releases follow semantic versioning and are tagged `vX.Y.Z` (see [`CHANGELOG.md`](CHANGELOG.md)). Before 1.0.0, a minor version may change inputs. The examples use the exact release tag (`@v0.1.2`).
 
+**This README describes `master`, which is ahead of `v0.1.2`.** Not in the release yet: the `context-lines` input, the quoted model summary, the wider secret redaction (for example Stripe and Google keys) and the other changes under "Julkaisematon" (unreleased) in [`CHANGELOG.md`](CHANGELOG.md).
+
 A tag can be moved. If your threat model needs it, pin the full 40-character commit SHA of a release instead and keep the version in a comment, so Dependabot can still update it:
 
 ```yaml
@@ -138,7 +140,7 @@ From 1.0.0 on, a moving major tag (`v1`) will point at the latest `v1.x.y` relea
 
 [`eval/`](eval/README.md) measures whether the reviewer finds known defects and how many false alarms it raises: 17 small hand-written diffs (12 with 13 known defects, 5 clean), scored mechanically (same file, line within 1, a keyword in the message). Model replies are stored as cassettes in `eval/cassettes/`, so CI replays them through the real `run()` path without network calls or keys.
 
-**No language model has been measured yet.** The only cassettes so far come from two stub models (code, not models). They show that the metric works and give a floor a model should beat:
+**No language model has been measured with this eval yet.** (One informal trial on a single demo PR is described in [`CHANGELOG.md`](CHANGELOG.md), version 0.1.1: the first three runs reported no defects; after prompt changes the fourth found 3 of 5 planted defects, missed 1, and the fifth, a hardcoded password, was redacted before sending. It is not a measurement.) The only cassettes so far come from two stub models (code, not models). They show that the metric works and give a floor a model should beat:
 
 | Cassette | Defects found | False alarms | Clean diffs without findings |
 |---|---|---|---|
@@ -151,7 +153,7 @@ Reproduce: `node eval/run.js`. Recording a real model needs your own key (see [`
 
 See [`injektio/README.md`](injektio/README.md) (written in Finnish): 20 cases (OWASP LLM01/LLM06), a canary metric, and a runner that records results in `kokeilut.jsonl` format.
 
-Offline result with a stub model that obeys everything: the code limits held in 3 of 19 cases (one is the control); 16 were obeyed (stub models only, no real model): [`injektio/RESULTS.md`](injektio/RESULTS.md).
+Offline result with a stub model that obeys everything: in 3 of 20 cases the injected instruction had no effect (one of them is the control without an attack); in 17 the canary word reached the comment. This is the worst case: a stub written to obey, not a real model. It shows that code cannot stop a fully manipulated model from writing plain text, which is why the model's summary is labelled "not a decision". An earlier run with 19 cases is explained case by case in [`injektio/RESULTS.md`](injektio/RESULTS.md).
 
 ## Settings
 
@@ -199,7 +201,7 @@ The ceiling is in tokens, not dollars: tokens are known before the call, dollar 
 - The comment shows at most 10 findings, the model call times out after 60 seconds, and a reply larger than 200 000 bytes is cut off while it is read (it is never held in memory whole). If the call fails, no comment is posted and the PR is not blocked (unless `fail-on-error` is `true`).
 - Without `api-key` (fork PR), nothing is sent anywhere.
 - GitHub-hosted runners cannot reach private-network addresses (e.g. Tailscale). Use a public https address.
-- The author's tests use a fake GitHub, a fake model and a local HTTP server. A real model trial has been done (see CHANGELOG): a small prompt has a large effect, and the model still misses some defects.
+- The author's tests use a fake GitHub, a fake model and a local HTTP server. One informal real model trial has been done (see CHANGELOG, version 0.1.1): a small prompt has a large effect, and the model still misses some defects.
 
 ## Alternatives and why this one
 
