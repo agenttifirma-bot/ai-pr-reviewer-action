@@ -20,6 +20,28 @@ npm run example
 
 Komento ajaa pienen esimerkkidiffin oikean `run()`-polun läpi. GitHubin tilalla on muistissa toimiva valerajapinta ja mallin tilalla **keinomalli** (kiinteä sääntö tiedostossa [`examples/try.js`](examples/try.js)). Tuloste on täsmälleen se kommentti, jonka Action julkaisisi: yksi oikea virhe (merkkijonoista koottu SQL-kysely) raportoidaan, keksitty salasana peitetään ennen lähetystä ja lukitustiedosto näkyy kohdassa "Not reviewed". Koska malli on keinomalli, tuloste ei kerro mitään oikean mallin arviointikyvystä. Voit kokeilla omaa diffiä muokkaamalla skriptin `EXAMPLE_FILES`-listaa.
 
+Tältä kommentti näyttää pull requestissa (komennon `npm run example` tuloste, keinomalli; Action kirjoittaa kommentit englanniksi):
+
+> ## Automated AI review (can be wrong)
+>
+> Model summary (not a decision):
+>
+> > One SQL injection risk in the new lookup function.
+>
+> 1 finding:
+>
+> - **high** (confidence: high) `src/users.js:6`: SQL query is built by string concatenation from the name argument: SQL injection. Use a parameterized query.
+>
+> Reviewed 1 file.
+>
+> <details><summary>Not reviewed</summary>
+>
+> - `package-lock.json`: excluded file type
+>
+> </details>
+>
+> <sub>model `stub-model-not-a-real-llm` · tokens in/out 0/0 · 1 secret-like string removed before sending · run 1 for this pull request</sub>
+
 ## Pikaopas
 
 Kopioi [`examples/review.yml`](examples/review.yml) repositoriosi kansioon `.github/workflows/` ja lisää salaisuus `LLM_API_KEY` (mallin avain):

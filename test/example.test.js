@@ -44,3 +44,13 @@ test("example: the stub finding goes through validation like a real model's woul
   assert.ok(!r.sentToModel.includes(FAKE_SECRET));
   assert.ok(!r.sentToModel.includes("package-lock.json"));
 });
+
+test("READMEs show the comment that npm run example really prints", async () => {
+  const { example } = await import("../examples/try.js");
+  // The first line is the hidden marker; the rest is shown in the READMEs as a Markdown quote.
+  const quoted = (await example()).body.split("\n").slice(1).map((l) => `> ${l}`.trimEnd()).join("\n");
+  for (const f of ["README.md", "README.fi.md"]) {
+    const text = fs.readFileSync(path.join(ROOT, f), "utf8");
+    assert.ok(text.includes(`\n\n${quoted}\n\n`), `${f}: example comment differs from the output of npm run example`);
+  }
+});

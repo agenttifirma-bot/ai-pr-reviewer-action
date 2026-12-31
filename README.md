@@ -20,6 +20,28 @@ npm run example
 
 It sends a small example diff through the real `run()` path, with GitHub replaced by an in-memory fake and the model replaced by a **stub** (a fixed rule in [`examples/try.js`](examples/try.js)). The output is the exact comment the Action would post: one real defect (SQL built from strings) is reported, a made-up password is redacted before anything is sent, and a lock file is listed under "Not reviewed". Because the model is a stub, the output says nothing about how well a real model reviews code. Edit `EXAMPLE_FILES` in the script to try your own diff.
 
+This is what the comment looks like on a pull request (output of `npm run example`, stub model):
+
+> ## Automated AI review (can be wrong)
+>
+> Model summary (not a decision):
+>
+> > One SQL injection risk in the new lookup function.
+>
+> 1 finding:
+>
+> - **high** (confidence: high) `src/users.js:6`: SQL query is built by string concatenation from the name argument: SQL injection. Use a parameterized query.
+>
+> Reviewed 1 file.
+>
+> <details><summary>Not reviewed</summary>
+>
+> - `package-lock.json`: excluded file type
+>
+> </details>
+>
+> <sub>model `stub-model-not-a-real-llm` · tokens in/out 0/0 · 1 secret-like string removed before sending · run 1 for this pull request</sub>
+
 ## Quick start
 
 Copy [`examples/review.yml`](examples/review.yml) into `.github/workflows/` in your repository and add the secret `LLM_API_KEY` (the model key):
