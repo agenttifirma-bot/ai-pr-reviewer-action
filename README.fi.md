@@ -77,6 +77,36 @@ Esimerkkitiedosto estää myös päällekkäiset ajot (`concurrency`), jättää
 
 Tietoturvakäytäntö ja uhkamalli: katso [`SECURITY.md`](SECURITY.md) (englanniksi).
 
+## Näin se toimii
+
+```mermaid
+flowchart TD
+  A["pull_request-tapahtuma"] --> B{"Avain on, commit tarkistamatta, ajokertoja jäljellä?"}
+  B -- "ei" --> X["Lopeta: ei mallikutsua"]
+  B -- "kyllä" --> C["Lue muuttuneet tiedostot GitHubin rajapinnasta"]
+  C --> D["Ohita salaisuus-, lukitus- ja binääritiedostot"]
+  D --> E["Peitä salaisuudet, normalisoi teksti"]
+  E --> F["Valitse tiedostot, jotka mahtuvat tokenkattoon"]
+  F --> G["Varaa ajokerta: kirjoita PR:n kommentti"]
+  G --> H["Yksi mallikutsu, ei työkaluja"]
+  H --> I["Tarkista jokainen löydös lisättyjä rivejä vasten ja päivitä kommentti"]
+```
+
+Ajokerta varataan ennen maksullista kutsua, joten puuttuva kirjoitusoikeus ei voi maksaa mitään. Jos tarkistettavaa tiedostoa ei jää, Action lopettaa ennen tätä vaihetta. `dry-run`-ajossa mitään ei varata eikä julkaista, vaan kommentti tulostuu työn lokiin. Malli vain ehdottaa: koodi päättää, mitä lähetetään, kuinka paljon ja mitkä löydökset näytetään.
+
+| Tiedosto | Vastuu |
+| --- | --- |
+| [`src/index.js`](src/index.js) | Ajaa yllä olevat vaiheet järjestyksessä ja muuttaa virheet lyhyiksi lokikoodeiksi |
+| [`src/github.js`](src/github.js) | GitHub-rajapinnan asiakas: tiedostolista sekä yhden kommentin luku ja kirjoitus, tiedoston sisältö `context-lines`-asetukselle |
+| [`src/diff.js`](src/diff.js) | Lisättyjen rivien numerot, ohitettavat tiedostotyypit, valinnaiset kontekstirivit |
+| [`src/redact.js`](src/redact.js) | Poistaa salaisuuden näköiset merkkijonot ennen lähetystä |
+| [`src/prompt.js`](src/prompt.js) | Järjestelmäkehote ja `<data>`-lohko epäluotettavalle tekstille |
+| [`src/budget.js`](src/budget.js) | Tokenarvio ja tiedostojen valinta |
+| [`src/limits.js`](src/limits.js) | Token-, ajokerta-, koko- ja aikarajat yhdessä paikassa |
+| [`src/llm.js`](src/llm.js) | Ainoa mallikutsu: vain https, ei uudelleenohjauksia, aikakatkaisu, kokoraja |
+| [`src/validate.js`](src/validate.js) | Jäsentää vastauksen, pudottaa löydökset lisättyjen rivien ulkopuolelta ja puhdistaa tekstin |
+| [`src/render.js`](src/render.js) | Muodostaa kommentin ja sen piilotetun ajomerkin |
+
 ## Oikeudet
 
 Actionia käyttävä työnkulku tarvitsee täsmälleen nämä oikeudet:
