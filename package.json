@@ -7,5 +7,5 @@
   "author": "Tony Weckström",
   "type": "module",
   "engines": { "node": ">=22" },
-  "scripts": { "test": "node --test \"test/*.test.js\"", "example": "node examples/try.js" }
+  "scripts": { "test": "node --test \"test/*.test.js\"", "coverage": "node --test --experimental-test-coverage \"--test-coverage-include=src/**\" --test-coverage-lines=98 --test-coverage-functions=95 --test-coverage-branches=90 \"test/*.test.js\"", "example": "node examples/try.js" }
 }
